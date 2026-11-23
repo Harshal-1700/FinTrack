@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit" if budget else "Add" }} budget - FinTrack{% endblock %}
+{% block page_heading %}Budgets{% endblock %}
+
+{% block content %}
+<main class="budget-form-page">
+    <section class="page-intro">
+        <div>
+            <p class="eyebrow">Monthly planning</p>
+            <h1>{{ "Edit budget" if budget else "Add budget" }}</h1>
+            <p class="muted">Set an overall limit or a limit for one expense category.</p>
+        </div>
+    </section>
+    <section class="form-panel">
+        <form class="budget-form" method="post" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="form-field">
+                {{ form.category_id.label }}
+                {{ form.category_id() }}
+                {% for error in form.category_id.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-field">
+                {{ form.budget_month.label }}
+                {{ form.budget_month(type="month") }}
+                {% for error in form.budget_month.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-field">
+                {{ form.amount.label }}
+                {{ form.amount(placeholder="0.00", min="0.01", step="0.01", inputmode="decimal") }}
+                {% for error in form.amount.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="transaction-form-actions">
+                {{ form.submit(class="button button-primary") }}
+                <a class="button button-secondary" href="{{ url_for('budgets.index') }}">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

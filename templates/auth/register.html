@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Create account - FinTrack{% endblock %}
+
+{% block content %}
+<main class="auth-shell">
+    <section class="auth-card">
+        <p class="eyebrow">Start managing your money</p>
+        <h1>Create your FinTrack account</h1>
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+            {% for field in [form.username, form.password, form.confirm_password] %}
+            <div class="form-field">
+                {{ field.label }}
+                {{ field(autocomplete="username" if field.name == "username" else "new-password") }}
+                {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+            {{ form.submit(class="button button-primary") }}
+        </form>
+        <p class="auth-link">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    </section>
+</main>
+{% endblock %}

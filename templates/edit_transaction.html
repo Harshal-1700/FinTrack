@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Edit transaction - FinTrack{% endblock %}
+{% block page_heading %}Transactions{% endblock %}
+
+{% block content %}
+<main class="transaction-edit-page">
+    <section class="page-intro">
+        <div>
+            <p class="eyebrow">Update your records</p>
+            <h1>Edit transaction</h1>
+            <p class="muted">Update the details and save your changes.</p>
+        </div>
+    </section>
+    <section class="form-panel">
+        {% include "_transaction_form.html" %}
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - FinTrack{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block content %}
+<main class="dashboard-page">
+    <section class="page-intro">
+        <div>
+            <p class="eyebrow">Your overview</p>
+            <h1>Welcome, {{ current_user.username or "back" }}</h1>
+            <p class="muted">Financial activity through {{ dashboard.as_of.strftime("%A, %B %d, %Y") }}.</p>
+        </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Financial summary">
+        <article class="summary-card">
+            <h2>Total income</h2>
+            <p class="summary-value amount-income">{{ dashboard.total_income|currency(current_user.currency) }}</p>
+            <span class="summary-note">All recorded income through today</span>
+        </article>
+        <article class="summary-card">
+            <h2>Total expenses</h2>
+            <p class="summary-value amount-expense">{{ dashboard.total_expenses|currency(current_user.currency) }}</p>
+            <span class="summary-note">All recorded expenses through today</span>
+        </article>
+        <article class="summary-card">
+            <h2>Current balance</h2>
+            <p class="summary-value">{{ dashboard.current_balance|currency(current_user.currency) }}</p>
+            <span class="summary-note">Income minus expenses through today</span>
+        </article>
+        <article class="summary-card budget-summary-card">
+            <h2>Monthly budget remaining</h2>
+            {% if dashboard.monthly_budget_remaining is not none %}
+                {% if dashboard.monthly_budget_remaining >= 0 %}
+                <p class="summary-value">{{ dashboard.monthly_budget_remaining|currency(current_user.currency) }}</p>
+                <span class="summary-note">Remaining from this month’s overall budget</span>
+                {% else %}
+                <p class="summary-value amount-expense">Over by {{ (-dashboard.monthly_budget_remaining)|currency(current_user.currency) }}</p>
+                <span class="summary-note">This month’s overall budget has been exceeded</span>
+                {% endif %}
+            {% else %}
+                <p class="summary-value">Not set</p>
+                <span class="summary-note">No overall budget for this month</span>
+            {% endif %}
+            <a class="action-link dashboard-budget-link" href="{{ url_for('budgets.index') }}">Manage budgets</a>
+        </article>
+    </section>
+
+    <section class="dashboard-panels">
+        <article class="panel recent-panel">
+            <div class="panel-heading panel-heading-row">
+                <div>
+                    <h2>Recent transactions</h2>
+                    <p class="muted">Latest activity, excluding future-dated entries.</p>
+                </div>
+                <a class="action-link" href="{{ url_for('transactions.index') }}">View all</a>
+            </div>
+            {% if dashboard.recent_transactions %}
+            <div class="recent-list">
+                {% for transaction in dashboard.recent_transactions %}
+                <div class="recent-row">
+                    <div class="recent-description">
+                        <span class="type-mark type-{{ transaction.transaction_type }}" aria-hidden="true">
+                            {{ "＋" if transaction.transaction_type == "income" else "−" }}
+                        </span>
+                        <span>
+                            <strong>{{ transaction.description or transaction.category.name }}</strong>
+                            <small>{{ transaction.category.name }} · {{ transaction.transaction_date.strftime("%d %b %Y") }}</small>
+                        </span>
+                    </div>
+                    <strong class="amount-{{ transaction.transaction_type }}">
+                        {% if transaction.transaction_type == "income" %}+{% else %}−{% endif %}{{ transaction.amount|currency(current_user.currency) }}
+                    </strong>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state dashboard-empty-state">
+                <span class="empty-state-mark" aria-hidden="true">—</span>
+                <p>No transactions yet</p>
+                <span>Add income or expenses to see your recent activity.</span>
+                <a class="action-link" href="{{ url_for('transactions.create') }}">Add a transaction</a>
+            </div>
+            {% endif %}
+        </article>
+
+        <article class="panel monthly-panel">
+            <div class="panel-heading">
+                <h2>Monthly summary</h2>
+                <p class="muted">{{ dashboard.month_label }} through today</p>
+            </div>
+            <div class="monthly-metrics">
+                <div>
+                    <span>Income</span>
+                    <strong class="amount-income">{{ dashboard.month_income|currency(current_user.currency) }}</strong>
+                </div>
+                <div>
+                    <span>Expenses</span>
+                    <strong class="amount-expense">{{ dashboard.month_expenses|currency(current_user.currency) }}</strong>
+                </div>
+                <div>
+                    <span>Transactions this month</span>
+                    <strong>{{ dashboard.month_transaction_count }}</strong>
+                </div>
+            </div>
+            <div class="comparison-summary">
+                <h3>Previous month · {{ dashboard.previous_month_label }}</h3>
+                <p>Income <strong>{{ dashboard.previous_month_income|currency(current_user.currency) }}</strong></p>
+                <p>Expenses <strong>{{ dashboard.previous_month_expenses|currency(current_user.currency) }}</strong></p>
+            </div>
+            <div class="year-summary">
+                <h3>{{ dashboard.year_label }} year to date</h3>
+                <span>Income <strong>{{ dashboard.year_income|currency(current_user.currency) }}</strong></span>
+                <span>Expenses <strong>{{ dashboard.year_expenses|currency(current_user.currency) }}</strong></span>
+            </div>
+        </article>
+
+        <article class="panel category-panel">
+            <div class="panel-heading">
+                <h2>Category spending</h2>
+                <p class="muted">Expenses by category · {{ dashboard.month_label }}</p>
+            </div>
+            {% if dashboard.category_spending %}
+            <div class="category-list">
+                {% for item in dashboard.category_spending %}
+                <div class="category-spend-row">
+                    <div class="category-spend-label">
+                        <span>{{ item.name }}</span>
+                        <strong>{{ item.amount|currency(current_user.currency) }}</strong>
+                    </div>
+                    <div class="category-bar" role="img" aria-label="{{ item.name }}: {{ item.amount|currency(current_user.currency) }}">
+                        <span style="width: {{ item.percentage }}%"></span>
+                    </div>
+                </div>
+                {% endfor %}
+                <p class="highest-category">
+                    Highest spending category:
+                    <strong>{{ dashboard.highest_spending_category }}</strong>
+                    ({{ dashboard.highest_spending_amount|currency(current_user.currency) }})
+                </p>
+            </div>
+            {% else %}
+            <div class="empty-state dashboard-empty-state">
+                <p>No spending recorded this month</p>
+                <span>Expense category totals will appear here.</span>
+            </div>
+            {% endif %}
+        </article>
+    </section>
+</main>
+{% endblock %}

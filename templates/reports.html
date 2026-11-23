@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - FinTrack{% endblock %}
+{% block page_heading %}Reports{% endblock %}
+
+{% block content %}
+<main class="reports-page">
+    <section class="page-intro reports-intro">
+        <div>
+            <p class="eyebrow">Understand your activity</p>
+            <h1>Reports &amp; insights</h1>
+            <p class="muted">Explore your income and spending using your recorded transactions.</p>
+        </div>
+        {% if report %}
+        <a class="button button-secondary export-button" href="{{ pdf_export_url }}">Export PDF</a>
+        {% endif %}
+    </section>
+
+    <section class="panel report-filter-panel" aria-label="Report filters">
+        <form class="report-filter-form" method="get" action="{{ url_for('reports.index') }}">
+            <div class="form-field report-period-field">
+                {{ form.period.label(for="report-period") }}
+                {{ form.period(id="report-period") }}
+                {% for error in form.period.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="custom-range-fields{% if form.period.data != 'custom' %} is-hidden{% endif %}"
+                 data-custom-range-fields>
+                <div class="form-field">
+                    {{ form.start_date.label }}
+                    {{ form.start_date(type="date") }}
+                    {% for error in form.start_date.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                </div>
+                <div class="form-field">
+                    {{ form.end_date.label }}
+                    {{ form.end_date(type="date") }}
+                    {% for error in form.end_date.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                </div>
+            </div>
+            <button class="button button-primary" type="submit">Run report</button>
+        </form>
+        {% if report %}
+        <p class="report-range">
+            {{ report.start_date.strftime("%d %b %Y") }} – {{ report.end_date.strftime("%d %b %Y") }}
+        </p>
+        {% endif %}
+    </section>
+
+    {% if report %}
+    <section class="report-summary-grid" aria-label="Report summary">
+        <article class="summary-card">
+            <h2>Total income</h2>
+            <p class="summary-value amount-income">{{ report.income|currency(current_user.currency) }}</p>
+        </article>
+        <article class="summary-card">
+            <h2>Total expenses</h2>
+            <p class="summary-value amount-expense">{{ report.expenses|currency(current_user.currency) }}</p>
+        </article>
+        <article class="summary-card">
+            <h2>Net savings</h2>
+            <p class="summary-value{% if report.net_savings < 0 %} amount-expense{% else %} amount-income{% endif %}">
+                {{ report.net_savings|currency(current_user.currency) }}
+            </p>
+        </article>
+        <article class="summary-card">
+            <h2>Savings percentage</h2>
+            {% if report.savings_percentage is not none %}
+            <p class="summary-value">{{ "%.1f"|format(report.savings_percentage) }}%</p>
+            {% else %}
+            <p class="summary-value">—</p>
+            <span class="summary-note">Unavailable without recorded income</span>
+            {% endif %}
+        </article>
+        <article class="summary-card">
+            <h2>Transactions</h2>
+            <p class="summary-value">{{ report.transaction_count }}</p>
+        </article>
+        <article class="summary-card">
+            <h2>Average daily expenses</h2>
+            <p class="summary-value">{{ report.average_daily_expenses|currency(current_user.currency) }}</p>
+        </article>
+    </section>
+
+    <section class="reports-chart-grid" aria-label="Financial charts">
+        <article class="panel report-chart-panel">
+            <div class="panel-heading">
+                <h2>Income vs expenses</h2>
+                <p class="muted">Monthly comparison · last six months</p>
+            </div>
+            {% if chart_data['income_expenses']['income']|sum + chart_data['income_expenses']['expenses']|sum > 0 %}
+            <div class="report-chart-canvas">
+                <canvas data-report-chart="income-expenses" role="img"
+                        aria-label="Monthly income and expense comparison"></canvas>
+            </div>
+            {% else %}
+            <div class="chart-empty-state">No income or expense data is available for this comparison yet.</div>
+            {% endif %}
+        </article>
+
+        <article class="panel report-chart-panel">
+            <div class="panel-heading">
+                <h2>Expense breakdown</h2>
+                <p class="muted">By category · selected report range</p>
+            </div>
+            {% if report.category_breakdown %}
+            <div class="report-chart-canvas report-chart-doughnut">
+                <canvas data-report-chart="expense-breakdown" role="img"
+                        aria-label="Expense breakdown by category"></canvas>
+            </div>
+            {% else %}
+            <div class="chart-empty-state">No expenses in this date range to break down.</div>
+            {% endif %}
+        </article>
+
+        <article class="panel report-chart-panel">
+            <div class="panel-heading">
+                <h2>Monthly spending trend</h2>
+                <p class="muted">Expense totals · last twelve months</p>
+            </div>
+            {% if chart_data['monthly_trend']['expenses']|sum > 0 %}
+            <div class="report-chart-canvas">
+                <canvas data-report-chart="monthly-trend" role="img"
+                        aria-label="Monthly expense trend"></canvas>
+            </div>
+            {% else %}
+            <div class="chart-empty-state">No spending history is available to show a trend.</div>
+            {% endif %}
+        </article>
+
+        <article class="panel report-chart-panel">
+            <div class="panel-heading">
+                <h2>Category comparison</h2>
+                <p class="muted">Expense totals · selected report range</p>
+            </div>
+            {% if report.category_breakdown %}
+            <div class="report-chart-canvas">
+                <canvas data-report-chart="category-comparison" role="img"
+                        aria-label="Expense comparison across categories"></canvas>
+            </div>
+            {% else %}
+            <div class="chart-empty-state">Add categorized expenses to compare spending.</div>
+            {% endif %}
+        </article>
+    </section>
+
+    <section class="panel report-insights-panel" aria-labelledby="insights-heading">
+        <div class="panel-heading">
+            <h2 id="insights-heading">Smart financial insights</h2>
+            <p class="muted">Rule-based observations from this month's activity and budgets.</p>
+        </div>
+        {% if report.insights %}
+        <ul class="report-insight-list">
+            {% for insight in report.insights %}
+            <li class="report-insight report-insight-{{ insight.kind }}">
+                <span class="insight-mark" aria-hidden="true"></span>
+                <span>{{ insight.message }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="chart-empty-state">Add transactions to see personalized insights.</div>
+        {% endif %}
+    </section>
+    {% else %}
+    <section class="panel report-validation-panel" aria-live="polite">
+        <h2>Check the selected date range</h2>
+        <p class="muted">Choose a valid start and end date. Custom reports cannot include future dates.</p>
+    </section>
+    {% endif %}
+
+    <script id="report-chart-data" type="application/json">{{ chart_data|tojson }}</script>
+    <script id="report-chart-currency" type="application/json">{{ current_user.currency|tojson }}</script>
+</main>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}" defer></script>
+{% endblock %}

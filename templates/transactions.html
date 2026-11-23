@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - FinTrack{% endblock %}
+{% block page_heading %}Transactions{% endblock %}
+
+{% block content %}
+<main class="transactions-page">
+    <section class="page-intro transactions-intro">
+        <div>
+            <p class="eyebrow">Your activity</p>
+            <h1>Transactions</h1>
+            <p class="muted">Search, filter, and manage your income and expenses.</p>
+        </div>
+        <div class="page-actions">
+            <a class="button button-secondary export-button" href="{{ csv_export_url }}">Export CSV</a>
+            <a class="button button-primary add-transaction-button" href="{{ url_for('transactions.create') }}">Add transaction</a>
+        </div>
+    </section>
+
+    <section class="filter-panel" aria-label="Transaction filters">
+        <form class="filter-form" method="get" action="{{ url_for('transactions.index') }}">
+            <div class="filter-field search-field">
+                {{ filters.description.label }}
+                {{ filters.description(placeholder="Search descriptions", autocomplete="off") }}
+            </div>
+            <div class="filter-field">
+                {{ filters.transaction_type.label }}
+                {{ filters.transaction_type() }}
+            </div>
+            <div class="filter-field">
+                {{ filters.category_id.label }}
+                {{ filters.category_id() }}
+            </div>
+            <div class="filter-field">
+                {{ filters.start_date.label }}
+                {{ filters.start_date() }}
+            </div>
+            <div class="filter-field">
+                {{ filters.end_date.label }}
+                {{ filters.end_date() }}
+            </div>
+            <div class="filter-field">
+                {{ filters.sort.label }}
+                {{ filters.sort() }}
+            </div>
+            <div class="filter-actions">
+                <button class="button button-secondary" type="submit">Apply filters</button>
+                <a class="text-link" href="{{ url_for('transactions.index') }}">Clear</a>
+            </div>
+        </form>
+        {% if filters.errors %}
+        <p class="filter-error">Check the filter values and try again.</p>
+        {% endif %}
+    </section>
+
+    <section class="transaction-results" aria-label="Transaction history">
+        {% if transactions %}
+        <div class="table-wrap">
+            <table class="transaction-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Type</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Payment</th>
+                        <th class="amount-cell" scope="col">Amount</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr>
+                        <td><span class="type-badge type-{{ transaction.transaction_type }}">{{ transaction.transaction_type|title }}</span></td>
+                        <td class="description-cell">{{ transaction.description or "—" }}</td>
+                        <td>{{ transaction.category.name }}</td>
+                        <td>{{ transaction.transaction_date.strftime("%d %b %Y") }}</td>
+                        <td>{{ transaction.payment_method or "—" }}</td>
+                        <td class="amount-cell amount-{{ transaction.transaction_type }}">
+                            {% if transaction.transaction_type == "income" %}+{% else %}−{% endif %}{{ transaction.amount|currency(current_user.currency) }}
+                        </td>
+                        <td class="row-actions">
+                            <a class="action-link" href="{{ url_for('transactions.edit', transaction_id=transaction.id) }}">Edit</a>
+                            <form method="post" action="{{ url_for('transactions.delete', transaction_id=transaction.id) }}"
+                                  data-confirm-message="Delete this transaction? This cannot be undone.">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="action-link delete-action" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="transaction-cards">
+            {% for transaction in transactions %}
+            <article class="transaction-card">
+                <div class="transaction-card-top">
+                    <span class="type-badge type-{{ transaction.transaction_type }}">{{ transaction.transaction_type|title }}</span>
+                    <strong class="amount-{{ transaction.transaction_type }}">
+                        {% if transaction.transaction_type == "income" %}+{% else %}−{% endif %}{{ transaction.amount|currency(current_user.currency) }}
+                    </strong>
+                </div>
+                <h2>{{ transaction.description or "—" }}</h2>
+                <p>{{ transaction.category.name }} <span aria-hidden="true">·</span> {{ transaction.transaction_date.strftime("%d %b %Y") }}</p>
+                <p class="muted">{{ transaction.payment_method or "Payment method not specified" }}</p>
+                <div class="card-actions">
+                    <a class="action-link" href="{{ url_for('transactions.edit', transaction_id=transaction.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('transactions.delete', transaction_id=transaction.id) }}"
+                          data-confirm-message="Delete this transaction? This cannot be undone.">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="action-link delete-action" type="submit">Delete</button>
+                    </form>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="transaction-empty">
+            <span class="empty-state-mark" aria-hidden="true">—</span>
+            <h2>No transactions found</h2>
+            <p class="muted">Add a transaction or adjust your filters to see activity here.</p>
+            <a class="button button-primary" href="{{ url_for('transactions.create') }}">Add your first transaction</a>
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

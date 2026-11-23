@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - FinTrack{% endblock %}
+{% block page_heading %}Settings{% endblock %}
+
+{% block content %}
+<main class="settings-page">
+    <section class="page-intro">
+        <div>
+            <p class="eyebrow">Account preferences</p>
+            <h1>Settings</h1>
+            <p class="muted">Manage your profile, security, and display preferences.</p>
+        </div>
+    </section>
+
+    <div class="settings-grid">
+        <section class="panel settings-panel" aria-labelledby="account-settings-heading">
+            <div class="panel-heading">
+                <h2 id="account-settings-heading">Account information</h2>
+                <p class="muted">Your FinTrack User ID is permanent and used to log in.</p>
+            </div>
+            <div class="account-meta">
+                <span>FinTrack User ID</span>
+                <strong>{{ current_user.public_user_id }}</strong>
+                <span>Member since</span>
+                <strong>{{ current_user.created_at.strftime("%d %b %Y") }}</strong>
+            </div>
+            <form method="post" action="{{ url_for('settings.update_account') }}" novalidate>
+                {{ account_form.hidden_tag() }}
+                {% for field in [account_form.username, account_form.currency, account_form.theme_preference] %}
+                <div class="form-field">
+                    {{ field.label }}
+                    {{ field(autocomplete="username" if field.name == "username" else none) }}
+                    {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+                <p class="settings-note">
+                    Currency changes only the display preference. FinTrack does not convert or alter stored transaction amounts.
+                </p>
+                {{ account_form.submit(class="button button-primary") }}
+            </form>
+        </section>
+
+        <section class="panel settings-panel" aria-labelledby="password-settings-heading">
+            <div class="panel-heading">
+                <h2 id="password-settings-heading">Change password</h2>
+                <p class="muted">Verify your current password before choosing a new one.</p>
+            </div>
+            <form method="post" action="{{ url_for('settings.update_password') }}" novalidate>
+                {{ password_form.hidden_tag() }}
+                {% for field in [password_form.current_password, password_form.new_password, password_form.confirm_password] %}
+                <div class="form-field">
+                    {{ field.label }}
+                    {{ field(id="change-" ~ field.name, autocomplete="current-password" if field.name == "current_password" else "new-password") }}
+                    {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+                {{ password_form.submit(class="button button-primary") }}
+            </form>
+        </section>
+
+        {% if current_user.role != "admin" %}
+        <section class="panel settings-panel account-danger-zone" aria-labelledby="delete-account-heading">
+            <div class="panel-heading">
+                <h2 id="delete-account-heading">Delete account</h2>
+                <p class="muted">This permanently removes your account, transactions, categories, and budgets.</p>
+            </div>
+            <form method="post" action="{{ url_for('settings.delete_account') }}"
+                  data-confirm-message="Permanently delete your account and all its financial records? This cannot be undone.">
+                {{ delete_form.hidden_tag() }}
+                <div class="form-field">
+                    {{ delete_form.current_password.label }}
+                    {{ delete_form.current_password(id="delete-current-password", autocomplete="current-password") }}
+                    {% for error in delete_form.current_password.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                </div>
+                {{ delete_form.submit(class="button button-danger") }}
+            </form>
+        </section>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets - FinTrack{% endblock %}
+{% block page_heading %}Budgets{% endblock %}
+
+{% macro budget_card(budget, compact=false) %}
+<article class="budget-card budget-status-{{ budget.status }}{% if compact %} category-budget-card{% endif %}">
+    <div class="budget-card-heading">
+        <div>
+            <p class="eyebrow">{{ "Overall" if budget.is_overall else "Category" }} budget</p>
+            <h3>{{ budget.name }}</h3>
+        </div>
+        <span class="budget-status-label">{{ budget.status_label }}</span>
+    </div>
+    <div class="budget-amount-row">
+        <span>Budget</span>
+        <strong>{{ budget.amount|currency(current_user.currency) }}</strong>
+    </div>
+    <div class="budget-amount-row">
+        <span>Spent</span>
+        <strong>{{ budget.amount_spent|currency(current_user.currency) }}</strong>
+    </div>
+    <div class="budget-progress-label">
+        <span>{{ "%.1f"|format(budget.percentage) }}% used</span>
+        {% if budget.remaining >= 0 %}
+        <strong>{{ budget.remaining|currency(current_user.currency) }} remaining</strong>
+        {% else %}
+        <strong>{{ (-budget.remaining)|currency(current_user.currency) }} over</strong>
+        {% endif %}
+    </div>
+    <div class="budget-progress-track" role="progressbar"
+         aria-label="{{ budget.name }} spending"
+         aria-valuemin="0" aria-valuemax="100"
+         aria-valuenow="{{ "%.0f"|format(budget.progress_percentage) }}">
+        <span style="width: {{ budget.progress_percentage }}%"></span>
+    </div>
+    <div class="budget-card-actions">
+        <a class="action-link" href="{{ url_for('budgets.edit', budget_id=budget.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('budgets.delete', budget_id=budget.id) }}"
+              data-confirm-message="Delete this budget? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="action-link delete-action" type="submit">Delete</button>
+        </form>
+    </div>
+</article>
+{% endmacro %}
+
+{% block content %}
+<main class="budgets-page">
+    <section class="page-intro budgets-intro">
+        <div>
+            <p class="eyebrow">Plan your spending</p>
+            <h1>Budgets</h1>
+            <p class="muted">Track monthly limits against your actual expenses.</p>
+        </div>
+        <a class="button button-primary add-budget-button" href="{{ url_for('budgets.create') }}">Add budget</a>
+    </section>
+
+    <section class="budget-month-panel">
+        <form class="budget-month-form" method="get" action="{{ url_for('budgets.index') }}">
+            {{ month_form.month.label }}
+            {{ month_form.month(type="month") }}
+            <button class="button button-secondary" type="submit">View month</button>
+        </form>
+        {% for error in month_form.month.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        <span class="selected-budget-month">{{ budget_month.strftime("%B %Y") }}</span>
+    </section>
+
+    <section class="budget-section" aria-labelledby="overall-budget-heading">
+        <div class="section-heading">
+            <div>
+                <h2 id="overall-budget-heading">Overall monthly budget</h2>
+                <p class="muted">Counts all expenses once; category budgets are tracked separately.</p>
+            </div>
+        </div>
+        {% if overall_budget %}
+            {{ budget_card(overall_budget) }}
+        {% else %}
+        <div class="budget-empty-state">
+            <p>No overall budget for {{ budget_month.strftime("%B %Y") }}.</p>
+            <a class="action-link" href="{{ url_for('budgets.create', month=budget_month.strftime('%Y-%m')) }}">Create an overall budget</a>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="budget-section" aria-labelledby="category-budget-heading">
+        <div class="section-heading">
+            <div>
+                <h2 id="category-budget-heading">Category budgets</h2>
+                <p class="muted">Individual limits for selected expense categories.</p>
+            </div>
+        </div>
+        {% if category_budgets %}
+        <div class="budget-grid">
+            {% for budget in category_budgets %}
+                {{ budget_card(budget, true) }}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="budget-empty-state">
+            <p>No category budgets for {{ budget_month.strftime("%B %Y") }}.</p>
+            <a class="action-link" href="{{ url_for('budgets.create', month=budget_month.strftime('%Y-%m')) }}">Create a category budget</a>
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

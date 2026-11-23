@@ -1,0 +1,47 @@
+<form class="transaction-form" method="post" data-transaction-form novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-grid">
+        <div class="form-field">
+            {{ form.transaction_type.label }}
+            {{ form.transaction_type(id="transaction-type") }}
+            {% for error in form.transaction_type.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-field">
+            {{ form.amount.label }}
+            {{ form.amount(placeholder="0.00", min="0.01", step="0.01", inputmode="decimal") }}
+            {% for error in form.amount.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-field">
+            {{ form.category_id.label }}
+            <select id="category_id" name="category_id" required
+                    data-category-types="{{ category_types|tojson|forceescape }}">
+                <option value="">Select a category</option>
+                {% for category in categories %}
+                <option value="{{ category.id }}"{% if form.category_id.data == category.id %} selected{% endif %}>
+                    {{ category.name }}
+                </option>
+                {% endfor %}
+            </select>
+            {% for error in form.category_id.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-field">
+            {{ form.transaction_date.label }}
+            {{ form.transaction_date() }}
+            {% for error in form.transaction_date.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-field">
+            {{ form.payment_method.label }}
+            {{ form.payment_method() }}
+            {% for error in form.payment_method.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-field">
+            {{ form.description.label }}
+            {{ form.description(placeholder="Add a note (optional)", maxlength="255") }}
+            {% for error in form.description.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+        </div>
+    </div>
+    <div class="transaction-form-actions">
+        {{ form.submit(class="button button-primary") }}
+        <a class="button button-secondary" href="{{ url_for('transactions.index') }}">Cancel</a>
+    </div>
+</form>
