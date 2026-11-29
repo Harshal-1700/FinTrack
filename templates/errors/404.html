@@ -1,0 +1,13 @@
+{% extends "public/base.html" %}
+
+{% block title %}Page not found | FinTrack{% endblock %}
+{% block meta_description %}The page you requested could not be found.{% endblock %}
+
+{% block content %}
+<main class="public-container public-error-page">
+    <p class="eyebrow">404 · Page not found</p>
+    <h1>This page isn’t here.</h1>
+    <p>The address may be incorrect, or the page may have moved.</p>
+    <a class="button button-primary" href="{{ url_for('index') }}">Back to FinTrack home</a>
+</main>
+{% endblock %}

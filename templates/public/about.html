@@ -1,0 +1,39 @@
+{% extends "public/base.html" %}
+
+{% block title %}About FinTrack | Simple personal finance tracking{% endblock %}
+{% block meta_description %}Learn how FinTrack helps people organize income, expenses, budgets, and financial reports in one simple workspace.{% endblock %}
+
+{% block content %}
+<main class="public-container public-page">
+    <header class="public-page-heading">
+        <p class="eyebrow">About FinTrack</p>
+        <h1>A practical way to understand everyday finances</h1>
+        <p class="public-lede">FinTrack is a personal finance application for recording income and expenses, planning monthly budgets, and reviewing financial activity.</p>
+    </header>
+
+    <section class="public-prose">
+        <h2>What it is for</h2>
+        <p>FinTrack gives each account a place to keep transaction history and organize activity by category. Dashboard summaries and reports help turn those records into a clearer view of a month or a longer period.</p>
+        <p>It was created to make everyday money tracking easier to follow without requiring a complicated system or finance background.</p>
+
+        <h2>Problems it helps solve</h2>
+        <p>It can be difficult to remember where money went, compare spending across months, or keep a budget connected to actual activity. FinTrack brings those tasks into one workflow: record transactions, group them, set budget limits, and review the results.</p>
+
+        <h2>What you can do</h2>
+        <ul>
+            <li>Track income and expense transactions.</li>
+            <li>Use categories, dates, and payment methods to organize history.</li>
+            <li>Create overall and category-specific monthly budgets.</li>
+            <li>Review summaries, reports, charts, and exportable records.</li>
+            <li>Choose account preferences such as currency display and theme.</li>
+        </ul>
+
+        <h2>Simple, secure, and useful</h2>
+        <p>FinTrack is designed to keep routine record-keeping straightforward and financial views specific to the account owner. Authentication, server-side authorization, and owner-scoped queries protect private features. The aim is financial awareness—not a substitute for professional financial advice.</p>
+    </section>
+    <div class="public-actions-row public-page-actions">
+        <a class="button button-primary" href="{{ url_for('auth.register') }}">Get Started</a>
+        <a class="text-link" href="{{ url_for('public.blog') }}">Read the FinTrack blog <span aria-hidden="true">→</span></a>
+    </div>
+</main>
+{% endblock %}

@@ -52,6 +52,7 @@ def create_app(test_config=None) -> Flask:
     from routes.auth import auth_bp
     from routes.budgets import budgets_bp
     from routes.dashboard import dashboard_bp
+    from routes.public import public_bp
     from routes.reports import reports_bp
     from routes.transactions import transactions_bp
 
@@ -59,6 +60,7 @@ def create_app(test_config=None) -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(budgets_bp)
     app.register_blueprint(dashboard_bp)
+    app.register_blueprint(public_bp)
     app.register_blueprint(reports_bp)
     from routes.settings import settings_bp
     app.register_blueprint(settings_bp)
@@ -68,7 +70,15 @@ def create_app(test_config=None) -> Flask:
 
     @app.get("/")
     def index():
-        return render_template("index.html")
+        return render_template("public/home.html")
+
+    @app.errorhandler(404)
+    def page_not_found(error):
+        return render_template("errors/404.html"), 404
+
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        return render_template("errors/500.html"), 500
 
     return app
 

@@ -1,0 +1,13 @@
+{% extends "public/base.html" %}
+
+{% block title %}Something went wrong | FinTrack{% endblock %}
+{% block meta_description %}FinTrack could not complete this request.{% endblock %}
+
+{% block content %}
+<main class="public-container public-error-page">
+    <p class="eyebrow">500 · Server error</p>
+    <h1>We couldn’t complete that request.</h1>
+    <p>Please try again shortly. No technical details are shown on this page.</p>
+    <a class="button button-primary" href="{{ url_for('index') }}">Back to FinTrack home</a>
+</main>
+{% endblock %}

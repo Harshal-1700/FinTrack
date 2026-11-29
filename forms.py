@@ -11,6 +11,7 @@ from wtforms import (
     SelectField,
     StringField,
     SubmitField,
+    TextAreaField,
 )
 from wtforms.fields import SelectChoice
 from wtforms.validators import (
@@ -331,3 +332,20 @@ class AdminUserActionForm(FlaskForm):
     )
     target_user_id = HiddenField(validators=[DataRequired()])
     submit = SubmitField("Confirm")
+
+
+class ContactForm(FlaskForm):
+    name = StringField(
+        "Name",
+        validators=[DataRequired(), Length(max=100)],
+    )
+    subject = StringField(
+        "Subject",
+        validators=[DataRequired(), Length(max=150)],
+    )
+    message = TextAreaField(
+        "Message",
+        validators=[DataRequired(), Length(min=10, max=5000)],
+    )
+    website = StringField()
+    submit = SubmitField("Send message")

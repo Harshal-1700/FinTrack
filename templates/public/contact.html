@@ -1,0 +1,44 @@
+{% extends "public/base.html" %}
+
+{% block title %}Contact FinTrack | Send a message{% endblock %}
+{% block meta_description %}Contact FinTrack with a question or feedback. Messages are stored for Admin review; no email is sent.{% endblock %}
+
+{% block content %}
+<main class="public-container public-page contact-page">
+    <header class="public-page-heading">
+        <p class="eyebrow">Contact</p>
+        <h1>Send a message</h1>
+        <p class="public-lede">Questions or feedback about FinTrack are welcome. Please do not include passwords, account IDs, or sensitive financial details.</p>
+    </header>
+
+    <div class="contact-layout">
+        <section class="public-card contact-form-card" aria-labelledby="contact-form-heading">
+            <h2 id="contact-form-heading">Contact form</h2>
+            <form method="post" action="{{ url_for('public.contact') }}" class="public-form">
+                {{ form.csrf_token }}
+                <div class="contact-honeypot" aria-hidden="true">
+                    {{ form.website(autocomplete="off", tabindex="-1", aria_label="Leave this field empty") }}
+                </div>
+                {% for field in [form.name, form.subject, form.message] %}
+                <div class="public-field">
+                    {{ field.label }}
+                    {% if field.name == "message" %}
+                    {{ field(rows=7, required=true, minlength=10, maxlength=5000) }}
+                    {% else %}
+                    {{ field(required=true, maxlength=100 if field.name == "name" else 150, autocomplete="name" if field.name == "name" else "off") }}
+                    {% endif %}
+                    {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+                <p class="contact-privacy-note">Your name, subject, and message are stored in FinTrack’s database and can be reviewed only by the Admin. No email is sent. Submissions are kept until the Admin deletes them.</p>
+                {{ form.submit(class="button button-primary") }}
+            </form>
+        </section>
+        <aside class="contact-info">
+            <h2>How messages are handled</h2>
+            <p>Submissions are available only in the protected Admin area. They are not shown publicly, used for account login, or sent to an email service.</p>
+            <p>For your safety, never submit a password or private transaction information through this form.</p>
+        </aside>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5f0">
+    <meta name="description" content="{% block meta_description %}FinTrack helps you track income, expenses, and monthly budgets in one private workspace.{% endblock %}">
+    <title>{% block title %}FinTrack | Personal finance, made clear{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-theme="{{ current_user.theme_preference if current_user.is_authenticated else 'system' }}">
+    <header class="public-header">
+        <div class="public-nav-container">
+            <a class="brand public-brand" href="{{ url_for('index') }}" aria-label="FinTrack home">
+                <span class="brand-mark" aria-hidden="true">F</span>
+                <span>FinTrack</span>
+            </a>
+            <nav class="public-main-nav" aria-label="Public navigation">
+                <a href="{{ url_for('index') }}"{% if request.endpoint == 'index' %} aria-current="page"{% endif %}>Home</a>
+                <a href="{{ url_for('public.about') }}"{% if request.endpoint == 'public.about' %} aria-current="page"{% endif %}>About</a>
+                <a href="{{ url_for('public.blog') }}"{% if request.endpoint and request.endpoint.startswith('public.article') or request.endpoint == 'public.blog' %} aria-current="page"{% endif %}>Blog</a>
+                <a href="{{ url_for('public.contact') }}"{% if request.endpoint == 'public.contact' %} aria-current="page"{% endif %}>Contact</a>
+            </nav>
+            <div class="public-nav-actions">
+                {% if current_user.is_authenticated %}
+                <a class="button button-primary public-dashboard-link"
+                   href="{{ url_for('admin.index') if current_user.role == 'admin' else url_for('dashboard.index') }}">Dashboard</a>
+                <details class="public-account-menu">
+                    <summary>Account</summary>
+                    <div class="public-account-panel">
+                        <a href="{{ url_for('settings.index') }}">Settings</a>
+                        {% if current_user.role == "admin" %}
+                        <a href="{{ url_for('admin.index') }}">Admin dashboard</a>
+                        <a href="{{ url_for('admin.messages') }}">Contact submissions</a>
+                        {% endif %}
+                        <form method="post" action="{{ url_for('auth.logout') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit">Log out</button>
+                        </form>
+                    </div>
+                </details>
+                {% else %}
+                <a class="public-login-link" href="{{ url_for('auth.login') }}">Login</a>
+                <a class="button button-primary" href="{{ url_for('auth.register') }}">Get Started</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    {% include "partials/flash_messages.html" %}
+    {% block content %}{% endblock %}
+    <footer class="public-footer">
+        <div class="public-footer-inner">
+            <a class="brand public-brand" href="{{ url_for('index') }}">
+                <span class="brand-mark" aria-hidden="true">F</span>
+                <span>FinTrack</span>
+            </a>
+            <p>Personal finance, made clear.</p>
+            <nav aria-label="Footer navigation">
+                <a href="{{ url_for('public.about') }}">About</a>
+                <a href="{{ url_for('public.blog') }}">Blog</a>
+                <a href="{{ url_for('public.contact') }}">Contact</a>
+                <a href="{{ url_for('auth.login') }}">Login</a>
+            </nav>
+        </div>
+    </footer>
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</body>
+</html>

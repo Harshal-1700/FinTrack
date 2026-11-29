@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Contact submissions - FinTrack{% endblock %}
+{% block page_heading %}Contact submissions{% endblock %}
+
+{% block content %}
+<main class="admin-page">
+    <section class="page-intro">
+        <div>
+            <p class="eyebrow">Administration</p>
+            <h1>Contact submissions</h1>
+            <p class="muted">Only the Admin can view and delete these messages. No email is sent.</p>
+        </div>
+        <a class="button button-secondary" href="{{ url_for('admin.index') }}">Back to Admin dashboard</a>
+    </section>
+
+    {% if submissions %}
+    <div class="contact-submission-list">
+        {% for submission in submissions %}
+        <article class="panel contact-submission">
+            <div class="contact-submission-heading">
+                <div>
+                    <h2>{{ submission.subject }}</h2>
+                    <p class="muted">From {{ submission.name }} ·
+                        <time datetime="{{ submission.submitted_at.isoformat() }}">{{ submission.submitted_at.strftime("%d %b %Y, %H:%M UTC") }}</time>
+                    </p>
+                </div>
+                <form method="post" action="{{ url_for('admin.delete_message', message_id=submission.id) }}"
+                      data-confirm-message="Permanently delete this contact submission?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button button-danger" type="submit">Delete</button>
+                </form>
+            </div>
+            <p class="contact-submission-message">{{ submission.message }}</p>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel public-empty-state">
+        <h2>No contact submissions</h2>
+        <p>Messages submitted through the public form will appear here.</p>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

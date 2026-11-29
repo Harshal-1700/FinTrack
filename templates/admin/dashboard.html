@@ -19,6 +19,11 @@
         <article class="summary-card"><span>Inactive users</span><strong>{{ inactive_users }}</strong></article>
         <article class="summary-card"><span>Application transactions</span><strong>{{ total_transactions }}</strong></article>
         <article class="summary-card"><span>Database</span><strong>{{ database_status }}</strong></article>
+        <article class="summary-card contact-summary-card">
+            <span>Contact submissions</span>
+            <strong>{{ contact_message_count }}</strong>
+            <a class="text-link" href="{{ url_for('admin.messages') }}">Review messages</a>
+        </article>
     </section>
 
     <section class="panel admin-users-panel" aria-labelledby="registered-users-heading">
