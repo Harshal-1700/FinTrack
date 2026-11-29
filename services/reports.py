@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import TypedDict
 
-from sqlalchemy import and_, case, func
+from sqlalchemy import and_, case, extract, func
 
 from extensions import db
 from models import Category, Transaction
@@ -341,9 +341,12 @@ def get_report_data(
 
     current_month = _month_start(as_of)
     trend_start = _shift_month(current_month, -11)
-    month_expression = func.strftime("%Y-%m", Transaction.transaction_date)
+    year_expression = extract("year", Transaction.transaction_date)
+    month_expression = extract("month", Transaction.transaction_date)
+
     monthly_rows = db.session.execute(
         db.select(
+            year_expression,
             month_expression,
             func.coalesce(func.sum(income_expression), ZERO),
             func.coalesce(func.sum(expense_expression), ZERO),
@@ -353,12 +356,16 @@ def get_report_data(
             Transaction.transaction_date >= trend_start,
             Transaction.transaction_date <= as_of,
         )
-        .group_by(month_expression)
-        .order_by(month_expression)
+        .group_by(year_expression, month_expression)
+        .order_by(year_expression, month_expression)
     ).all()
+
     monthly_totals = {
-        month: (_money(month_income), _money(month_expenses))
-        for month, month_income, month_expenses in monthly_rows
+        f"{int(year):04d}-{int(month):02d}": (
+            _money(month_income),
+            _money(month_expenses),
+        )
+        for year, month, month_income, month_expenses in monthly_rows
     }
     trend_months = [_shift_month(trend_start, offset) for offset in range(12)]
     trend_labels = [month.strftime("%b %Y") for month in trend_months]
