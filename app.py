@@ -68,6 +68,25 @@ def create_app(test_config=None) -> Flask:
     app.add_template_filter(format_currency, "currency")
     register_cli_commands(app)
 
+    @app.context_processor
+    def inject_current_year():
+        from datetime import date
+
+        return {"current_year": date.today().year}
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self'; script-src 'self'; "
+            "style-src 'self'; font-src 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        )
+        return response
+
     @app.get("/")
     def index():
         return render_template("public/home.html")

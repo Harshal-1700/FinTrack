@@ -17,13 +17,22 @@ FinTrack is a Flask application for personal income and expense tracking, budget
 
 ## 3. Technology stack
 
-Python, Flask, Flask-Login, Flask-WTF, Flask-SQLAlchemy/SQLAlchemy, SQLite, ReportLab, Chart.js, Waitress, and Psycopg for a future PostgreSQL database.
+Python, Flask, Flask-Login, Flask-WTF, Flask-SQLAlchemy/SQLAlchemy, SQLite,
+ReportLab, Chart.js, Waitress, and Psycopg. An explicit SQLite-backup to
+PostgreSQL importer is included, but its PostgreSQL execution path has not been
+integration-tested.
 
 ## 4. Database architecture
 
 The `users` table now includes an internal primary key, unique public FinTrack User ID, username, optional legacy email column, password hash, role, active status, currency/theme preferences, and timestamps. Transactions, categories, and budgets retain their ownership relationships.
 
 The migration command creates and verifies a database backup before rebuilding the SQLite users table. A temporary legacy database containing a user, category, transaction, and budget was migrated successfully; row counts and foreign-key checks passed. The existing `instance/fintrack.db` was backed up before migration and migrated without resetting its 12 category rows. At migration time it had no user, transaction, or budget rows.
+
+The SQLite-to-PostgreSQL importer includes `contact_messages` alongside users,
+categories, transactions, and budgets. It validates the source, target schema,
+row counts, and import hash; tests use temporary SQLite databases. No live
+database migration or PostgreSQL integration test has been performed. See
+[MIGRATIONS.md](./MIGRATIONS.md) for its scope and safe operating procedure.
 
 ## 5. Admin/User role system
 
@@ -53,7 +62,7 @@ IDs use the `FT-XXXXXXXX` format and cryptographic randomness. A database unique
 | 1 | 🟠 HIGH | config.py | 9 | Public fallback SECRET_KEY allowed forged sessions and CSRF tokens | 10/10 |
 | 2 | 🟡 MEDIUM | config.py | 20-22 | Session and remember cookies defaulted to Secure=False | 9/10 |
 
-Both findings were fixed: no fallback signing key is accepted, and cookies default to Secure. The review also recommended production debug-mode checks, avoiding distinguishable account-registration errors, and shared login throttling for multi-worker hosting. These are not represented as confirmed vulnerabilities; login throttling is currently process-local and should use shared storage before scaling to multiple workers.
+Both findings were fixed: no fallback signing key is accepted, and cookies default to Secure. The review also recommended production debug-mode checks, avoiding distinguishable account-registration errors, and shared throttling for multi-worker hosting. These are not represented as confirmed vulnerabilities; login, registration, and contact throttles are process-local and should use shared storage before scaling to multiple workers.
 
 ## 8. Theme implementation
 
@@ -71,11 +80,12 @@ The full test suite is intended to be run with an ephemeral `SECRET_KEY` and `SE
 
 ```powershell
 $env:SECRET_KEY = "test-only-secret-key-value-at-least-32-characters"
+$env:DATABASE_URL = "sqlite:///:memory:"
 $env:SESSION_COOKIE_SECURE = "0"
 python -m unittest discover -s tests -v
 ```
 
-Final run: **68 tests passed**. Python compilation, `node --check` for both JavaScript files, Flask route discovery, and `pip check` also passed. The app's production defaults were verified to set both session and remember cookies to `Secure=True`; the test run explicitly used `SESSION_COOKIE_SECURE=0` for local HTTP.
+Audit run: **91 tests passed** with the in-memory database override. Python compilation, `node --check` for both JavaScript files, Flask route discovery, Pylance syntax checks, `git diff --check`, and `pip check` also passed. SHA-256 hashes for all six local SQLite database files matched the audit baseline. No PostgreSQL server was used, and no live database migration or write was performed. The app's production defaults were verified to set both session and remember cookies to `Secure=True`; the test run explicitly used `SESSION_COOKIE_SECURE=0` for local HTTP.
 
 Tests cover transactions, budgets, dashboard calculations, reports, exports, settings, authentication, role management, login throttling, and migration. The final run caught an Admin template CSRF-field rendering error; it was corrected and the complete suite passed afterward. Browser checks confirmed registration and User ID login, password visibility, persisted themes, four rendered charts, Admin dashboard rendering, and no page-level horizontal overflow at 375px. Detailed results are recorded in `PROJECT_PROGRESS.md`.
 
@@ -83,31 +93,40 @@ Tests cover transactions, budgets, dashboard calculations, reports, exports, set
 
 The read-only security review found the two configuration issues listed above. Both were fixed and tested. Existing ownership tests, new Admin authorization tests, inactive-account tests, and CSRF tests passed. This is a code review and test pass, not a penetration test or external security certification.
 
-## 12. Git commit history
+## 12. Git state
 
-No commit history is available in this workspace: it has no `.git` directory and the `git` executable is unavailable. No commits, remotes, or pushes were created.
+The repository is on local `main` at `5819fe5d674ebc2bdc737233a6c386417376d37e`;
+the fetched `origin/main` is `f7f0a0eaf0f9b5c21b015cc7ec728e0273ed2b70`. Local
+`main` is one commit ahead and zero behind. The worktree contains pre-existing
+uncommitted changes and audit changes. No files were staged, committed, or
+pushed during this audit.
 
 ## 13. GitHub publishing status
 
-**Waiting for user approval and repository details.** The README and `.gitignore` are prepared, but the GitHub URL has not been supplied and nothing has been published. Before pushing, install/enable Git, initialize or provide the intended repository, review the complete staged diff, and approve the push.
+The configured repository is `Harshal-1700/FinTrack`. No audit changes were
+published; they remain in the local worktree. No commit or push was performed.
 
 ## 14. Deployment status
 
-**Waiting for explicit approval; no deployment performed.** `wsgi:app`, Waitress, PostgreSQL URL normalization, production environment guidance, and hosting limitations are documented. Current Render documentation says free web-service filesystems are ephemeral and free Postgres expires after 30 days, so those free plans are not recommended for durable financial data. PythonAnywhere's Beginner plan is a possible candidate, but its storage and persistence suitability must be confirmed before selecting it.
+**No deployment performed.** `wsgi:app`, Waitress, PostgreSQL URL
+normalization, production environment guidance, and hosting limitations are
+documented. The importer requires isolated PostgreSQL integration testing and
+a tested restore procedure before use with important or production data.
 
-SQLite-to-PostgreSQL data transfer is not implemented. Do not switch an existing installation's `DATABASE_URL` until a separate, backed-up, validated transfer is prepared.
+Do not switch an existing installation's `DATABASE_URL` until a separate,
+backed-up, validated transfer is prepared.
 
 ## 15. Known limitations
 
 - The Admin account must still be initialized by the project owner through the CLI.
-- Login throttling uses in-process memory and is not shared across multiple server workers or restarts.
-- The migration command supports file-based SQLite only; cross-database data transfer is not available.
-- No provider, GitHub repository, remote, or production secrets have been selected.
+- Login, registration, and contact throttling use in-process memory and are not shared across multiple server workers or restarts.
+- The Stage 10 user-schema migration supports file-based SQLite only. The separate PostgreSQL importer has not been integration-tested against a PostgreSQL server.
+- No deployment provider or production secrets have been selected.
 
 ## 16. Future improvements
 
 - Use a shared rate-limit backend for multi-worker deployments.
-- Build and test a repeatable SQLite-to-PostgreSQL transfer with record-count and ownership validation.
+- Integration-test the SQLite-to-PostgreSQL importer against a disposable PostgreSQL instance; rehearse backup restoration and validate record counts and ownership.
 - Select a durable host and database, then test backups, restores, monitoring, and recovery before production use.
 - Perform a deployment-specific security review after the hosting configuration is chosen.
 

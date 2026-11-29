@@ -1,0 +1,33 @@
+{% extends "public/base.html" %}
+
+{% block title %}Data, Cookies, and Deletion | FinTrack{% endblock %}
+{% block meta_description %}FinTrack's cookie, session, data retention, backup, and account deletion information.{% endblock %}
+
+{% block content %}
+<main class="public-container public-page">
+    <header class="public-page-heading">
+        <p class="eyebrow">Information</p>
+        <h1>Data, cookies, and deletion</h1>
+        <p class="public-lede">A plain-language summary of what browser data and database records FinTrack uses.</p>
+    </header>
+    <div class="legal-layout">
+        <aside class="legal-toc">
+            <strong>On this page</strong>
+            <nav aria-label="Data sections">
+                <a href="#session">Session cookies</a>
+                <a href="#database">Database records</a>
+                <a href="#retention">Retention</a>
+                <a href="#deletion">Deletion</a>
+                <a href="#backups">Backups</a>
+            </nav>
+        </aside>
+        <div class="public-prose">
+            <section id="session"><h2>Session and preference cookies</h2><p>Authentication depends on session cookies. The optional “Remember me” feature creates a remembered-login cookie. FinTrack also applies the saved theme preference when a browser loads an authenticated account, but theme mode does not require a separate analytics or advertising cookie.</p></section>
+            <section id="database"><h2>Database records</h2><p>Accounts and financial records are stored in the configured SQL database: SQLite locally, or PostgreSQL if an approved production configuration is used. Contact submissions are stored in the <code>contact_messages</code> table and are visible only to the Admin. Submissions do not trigger email.</p></section>
+            <section id="retention"><h2>Data retention</h2><p>Account and financial records remain until a User deletes the account, an authorized operator removes the account or database, or the configured backup and retention process replaces or destroys older copies. Contact submissions remain until the Admin deletes them.</p></section>
+            <section id="deletion"><h2>How to delete data</h2><p>Users can delete their own account from Settings by entering the current password. This removes the account and its categories, transactions, and budgets. The Admin can delete individual contact submissions from the protected Admin inbox. No public feature deletes all of the application's database records.</p></section>
+            <section id="backups"><h2>Backups and local files</h2><p>SQLite databases and migration backups are stored under the application's <code>instance/</code> directory and must be protected as sensitive data. The operator should make verified backups before upgrades and migrations. Hosting on a free ephemeral filesystem is not a guarantee of durable storage. Do not use the application for important financial records until backup and restore behavior have been tested.</p></section>
+        </div>
+    </div>
+</main>
+{% endblock %}

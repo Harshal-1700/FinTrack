@@ -233,9 +233,37 @@
 - The isolated browser-test database was removed after testing. The migrated project database and both timestamped migration backups remain in `instance/`.
 - Security review findings: the public fallback key and insecure default cookies were fixed. No penetration test was performed.
 
-### Stage 10 remaining limitations and approvals
+### Stage 10 remaining limitations and approvals at that time
 
 - The local database currently has no Admin account. Run `python -m flask --app app initialize-admin` with `SECRET_KEY` configured to create it.
 - The Git executable is unavailable and the workspace has no `.git` directory; branch, remote, history, and staged-diff checks could not be completed. No commit or push was made.
 - No GitHub URL was supplied and no repository was published.
 - No deployment was performed. SQLite-to-PostgreSQL data transfer is not implemented. See `README.md` and `FINAL_PROJECT_REPORT.md` for current hosting constraints.
+
+## Migration and quality audit follow-up
+
+This update supersedes the earlier testing, Git, and database-transfer status
+above:
+
+- Added the SQLite-to-PostgreSQL importer for verified backups, including
+  `contact_messages`, with source integrity/schema checks, target schema and
+  emptiness checks, transactional copying, row-count validation, and duplicate
+  import protection.
+- Moved the Stage 10 foreign-key check before commit; a detected violation now
+  rolls the migration back and leaves the verified backup intact.
+- Added temporary-database tests for importer and migration edge cases,
+  including invalid sources, source changes, populated targets, duplicate
+  imports, duplicate usernames, invalid roles, multiple Admins, and orphaned
+  foreign keys.
+- Added [MIGRATIONS.md](./MIGRATIONS.md) with backup, preflight, execution, and
+  validation procedures. The PostgreSQL importer has not been tested against a
+  PostgreSQL server; no live migration or production import was performed.
+- Current test run: **91 tests passed** with `DATABASE_URL=sqlite:///:memory:`.
+  Python compilation, JavaScript syntax checks, `pip check`, route discovery,
+  Pylance syntax checks, and `git diff --check` also passed.
+- Repository state: local `main` is one commit ahead and zero behind
+  `origin/main`. The worktree contains uncommitted changes; no files were
+  staged, committed, or pushed.
+- SHA-256 hashes for all six local SQLite database files match the audit
+  baseline. No application database was used for testing, and no live
+  migration or database write was performed.

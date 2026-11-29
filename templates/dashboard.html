@@ -1,42 +1,51 @@
 {% extends "base.html" %}
 
 {% block title %}Dashboard - FinTrack{% endblock %}
-{% block page_heading %}Dashboard{% endblock %}
+{% block page_heading %}Overview{% endblock %}
 
 {% block content %}
 <main class="dashboard-page">
-    <section class="page-intro">
+    <section class="page-intro dashboard-intro">
         <div>
             <p class="eyebrow">Your overview</p>
-            <h1>Welcome, {{ current_user.username or "back" }}</h1>
-            <p class="muted">Financial activity through {{ dashboard.as_of.strftime("%A, %B %d, %Y") }}.</p>
+            <h1>Overview</h1>
+            <p class="muted">Your financial activity at a glance</p>
+        </div>
+        <div class="dashboard-page-actions">
+            <form class="month-selector" method="get" action="{{ url_for('dashboard.index') }}">
+                <label for="dashboard-month">Month</label>
+                <input id="dashboard-month" name="month" type="month"
+                       value="{{ dashboard.as_of.strftime('%Y-%m') }}">
+                <button class="button button-secondary" type="submit">View</button>
+            </form>
+            <a class="button button-primary" href="{{ url_for('transactions.create') }}">Add transaction</a>
         </div>
     </section>
 
     <section class="summary-grid" aria-label="Financial summary">
         <article class="summary-card">
-            <h2>Total income</h2>
-            <p class="summary-value amount-income">{{ dashboard.total_income|currency(current_user.currency) }}</p>
-            <span class="summary-note">All recorded income through today</span>
-        </article>
-        <article class="summary-card">
-            <h2>Total expenses</h2>
-            <p class="summary-value amount-expense">{{ dashboard.total_expenses|currency(current_user.currency) }}</p>
-            <span class="summary-note">All recorded expenses through today</span>
-        </article>
-        <article class="summary-card">
             <h2>Current balance</h2>
-            <p class="summary-value">{{ dashboard.current_balance|currency(current_user.currency) }}</p>
-            <span class="summary-note">Income minus expenses through today</span>
+            <p class="summary-value financial-number">{{ dashboard.current_balance|currency(current_user.currency) }}</p>
+            <span class="summary-note">Income minus expenses through {{ dashboard.as_of.strftime("%d %b %Y") }}</span>
+        </article>
+        <article class="summary-card">
+            <h2>Income this month</h2>
+            <p class="summary-value amount-income financial-number">{{ dashboard.month_income|currency(current_user.currency) }}</p>
+            <span class="summary-note">{{ dashboard.month_label }}</span>
+        </article>
+        <article class="summary-card">
+            <h2>Expenses this month</h2>
+            <p class="summary-value amount-expense financial-number">{{ dashboard.month_expenses|currency(current_user.currency) }}</p>
+            <span class="summary-note">{{ dashboard.month_label }}</span>
         </article>
         <article class="summary-card budget-summary-card">
             <h2>Monthly budget remaining</h2>
             {% if dashboard.monthly_budget_remaining is not none %}
                 {% if dashboard.monthly_budget_remaining >= 0 %}
-                <p class="summary-value">{{ dashboard.monthly_budget_remaining|currency(current_user.currency) }}</p>
+                <p class="summary-value financial-number">{{ dashboard.monthly_budget_remaining|currency(current_user.currency) }}</p>
                 <span class="summary-note">Remaining from this month’s overall budget</span>
                 {% else %}
-                <p class="summary-value amount-expense">Over by {{ (-dashboard.monthly_budget_remaining)|currency(current_user.currency) }}</p>
+                <p class="summary-value amount-expense financial-number">Over by {{ (-dashboard.monthly_budget_remaining)|currency(current_user.currency) }}</p>
                 <span class="summary-note">This month’s overall budget has been exceeded</span>
                 {% endif %}
             {% else %}
@@ -69,7 +78,7 @@
                             <small>{{ transaction.category.name }} · {{ transaction.transaction_date.strftime("%d %b %Y") }}</small>
                         </span>
                     </div>
-                    <strong class="amount-{{ transaction.transaction_type }}">
+                    <strong class="amount-{{ transaction.transaction_type }} financial-number">
                         {% if transaction.transaction_type == "income" %}+{% else %}−{% endif %}{{ transaction.amount|currency(current_user.currency) }}
                     </strong>
                 </div>
@@ -88,16 +97,16 @@
         <article class="panel monthly-panel">
             <div class="panel-heading">
                 <h2>Monthly summary</h2>
-                <p class="muted">{{ dashboard.month_label }} through today</p>
+                <p class="muted">{{ dashboard.month_label }} through {{ dashboard.as_of.strftime("%d %b %Y") }}</p>
             </div>
             <div class="monthly-metrics">
                 <div>
                     <span>Income</span>
-                    <strong class="amount-income">{{ dashboard.month_income|currency(current_user.currency) }}</strong>
+                    <strong class="amount-income financial-number">{{ dashboard.month_income|currency(current_user.currency) }}</strong>
                 </div>
                 <div>
                     <span>Expenses</span>
-                    <strong class="amount-expense">{{ dashboard.month_expenses|currency(current_user.currency) }}</strong>
+                    <strong class="amount-expense financial-number">{{ dashboard.month_expenses|currency(current_user.currency) }}</strong>
                 </div>
                 <div>
                     <span>Transactions this month</span>
@@ -129,9 +138,9 @@
                         <span>{{ item.name }}</span>
                         <strong>{{ item.amount|currency(current_user.currency) }}</strong>
                     </div>
-                    <div class="category-bar" role="img" aria-label="{{ item.name }}: {{ item.amount|currency(current_user.currency) }}">
-                        <span style="width: {{ item.percentage }}%"></span>
-                    </div>
+                    <progress class="category-bar"
+                              aria-label="{{ item.name }} spending"
+                              max="100" value="{{ item.percentage }}"></progress>
                 </div>
                 {% endfor %}
                 <p class="highest-category">

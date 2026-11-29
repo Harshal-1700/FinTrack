@@ -21,7 +21,12 @@
             </div>
             <div class="account-meta">
                 <span>FinTrack User ID</span>
-                <strong>{{ current_user.public_user_id }}</strong>
+                <strong id="settings-fintrack-id">{{ current_user.public_user_id }}</strong>
+                <button class="button button-secondary copy-id-button" type="button"
+                        data-copy-target="settings-fintrack-id"
+                        data-copy-success="FinTrack ID copied">
+                    Copy FinTrack ID
+                </button>
                 <span>Member since</span>
                 <strong>{{ current_user.created_at.strftime("%d %b %Y") }}</strong>
             </div>

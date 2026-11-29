@@ -18,6 +18,21 @@ def about():
     return render_template("public/about.html")
 
 
+@public_bp.get("/privacy")
+def privacy():
+    return render_template("public/privacy.html")
+
+
+@public_bp.get("/terms")
+def terms():
+    return render_template("public/terms.html")
+
+
+@public_bp.get("/data-information")
+def data_information():
+    return render_template("public/data_information.html")
+
+
 @public_bp.get("/blog/")
 def blog():
     search = request.args.get("q", "").strip()[:80]

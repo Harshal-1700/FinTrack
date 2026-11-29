@@ -1,0 +1,25 @@
+{% extends "public/base.html" %}
+
+{% block title %}Save your FinTrack ID - FinTrack{% endblock %}
+
+{% block content %}
+<main class="auth-shell">
+    <section class="auth-card registration-success-card">
+        <p class="eyebrow">Account created</p>
+        <h1>Save your FinTrack ID</h1>
+        <div class="fintrack-id-box">
+            <span>Your FinTrack ID</span>
+            <strong id="registration-fintrack-id">{{ public_user_id }}</strong>
+            <button class="button button-secondary copy-id-button" type="button"
+                    data-copy-target="registration-fintrack-id"
+                    data-copy-success="FinTrack ID copied">
+                Copy FinTrack ID
+            </button>
+        </div>
+        <p class="registration-id-warning">
+            Your FinTrack ID is required to log in. Please save it somewhere safe. You will need this ID and your password every time you log in.
+        </p>
+        <a class="button button-primary" href="{{ url_for('auth.login') }}">Continue to login</a>
+    </section>
+</main>
+{% endblock %}

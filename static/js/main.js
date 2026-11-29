@@ -1,4 +1,28 @@
 (() => {
+    document.querySelectorAll("[data-copy-target]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const target = document.getElementById(button.dataset.copyTarget);
+            if (!target) {
+                return;
+            }
+            const value = target.textContent.trim();
+            try {
+                await navigator.clipboard.writeText(value);
+                button.textContent = button.dataset.copySuccess || "Copied";
+                window.setTimeout(() => {
+                    button.textContent = "Copy FinTrack ID";
+                }, 2000);
+            } catch {
+                const selected = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(target);
+                selected.removeAllRanges();
+                selected.addRange(range);
+                button.textContent = "Select and copy";
+            }
+        });
+    });
+
     document.querySelectorAll('input[type="password"]').forEach((input, index) => {
         const wrapper = document.createElement("div");
         wrapper.className = "password-input-wrap";

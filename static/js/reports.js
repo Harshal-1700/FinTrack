@@ -29,15 +29,18 @@
         muted: styles.getPropertyValue("--color-muted").trim(),
         border: styles.getPropertyValue("--color-border").trim(),
         surface: styles.getPropertyValue("--color-surface").trim(),
-        expense: "#bd6658",
+        income: styles.getPropertyValue("--color-income").trim(),
+        expense: styles.getPropertyValue("--color-expense").trim(),
+        warning: styles.getPropertyValue("--color-warning").trim(),
     };
     Chart.defaults.color = themeColors.text;
     Chart.defaults.borderColor = themeColors.border;
+    Chart.defaults.font.family = '"Inter", "Segoe UI", Arial, sans-serif';
     const palette = [
-        "#27835a",
-        "#426b8a",
-        "#d39b45",
-        "#bd6658",
+        themeColors.income,
+        themeColors.accent,
+        themeColors.warning,
+        themeColors.expense,
         "#7b7199",
         "#489698",
         "#9a7958",
@@ -61,6 +64,9 @@
             },
         },
     };
+    const chartAnimation = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? false
+        : { duration: 500, easing: "easeOutQuart" };
     const createChart = (selector, config) => {
         const canvas = document.querySelector(`[data-report-chart="${selector}"]`);
         if (canvas) {
@@ -76,7 +82,7 @@
                 {
                     label: "Income",
                     data: reportData.income_expenses.income,
-                    backgroundColor: themeColors.accent,
+                    backgroundColor: themeColors.income,
                     borderRadius: 3,
                 },
                 {
@@ -90,7 +96,7 @@
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: false,
+            animation: chartAnimation,
             plugins: { legend: { position: "bottom" }, tooltip: tooltipOptions },
             scales: { x: axisOptions, y: { ...axisOptions, beginAtZero: true } },
         },
@@ -112,7 +118,7 @@
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: false,
+            animation: chartAnimation,
             cutout: "62%",
             plugins: {
                 legend: { position: "bottom" },
@@ -148,7 +154,7 @@
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: false,
+            animation: chartAnimation,
             plugins: { legend: { display: false }, tooltip: tooltipOptions },
             scales: { x: axisOptions, y: { ...axisOptions, beginAtZero: true } },
         },
@@ -171,7 +177,7 @@
             indexAxis: "y",
             responsive: true,
             maintainAspectRatio: false,
-            animation: false,
+            animation: chartAnimation,
             plugins: { legend: { display: false }, tooltip: tooltipOptions },
             scales: { x: { ...axisOptions, beginAtZero: true }, y: axisOptions },
         },

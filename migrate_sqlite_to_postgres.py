@@ -38,10 +38,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from config import Config
 from extensions import db
-from models import Budget, Category, Transaction, User
+from models import Budget, Category, ContactMessage, Transaction, User
 
 
-_MODELS = (User, Category, Transaction, Budget)
+_MODELS = (User, Category, Transaction, Budget, ContactMessage)
 _APP_TABLES = {model.__tablename__ for model in _MODELS}
 _MIGRATION_TABLES = tuple(
     table
@@ -456,6 +456,8 @@ def import_database(source: SourceSummary, target_engine: Engine) -> None:
         raise MigrationError("The target must use PostgreSQL.")
 
     with target_engine.begin() as connection:
+        if target_engine.dialect.name == "sqlite":
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
         has_schema = _assert_target_empty(connection, source.sha256)
         if not has_schema:
             db.metadata.create_all(connection)

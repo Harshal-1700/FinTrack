@@ -1,0 +1,64 @@
+{% extends "public/base.html" %}
+
+{% block title %}Privacy Policy | FinTrack{% endblock %}
+{% block meta_description %}Learn what FinTrack stores, how account and contact data is used, and how to request deletion.{% endblock %}
+
+{% block content %}
+<main class="public-container public-page">
+    <header class="public-page-heading">
+        <p class="eyebrow">Legal information</p>
+        <h1>Privacy Policy</h1>
+        <p class="public-lede">This policy describes the information currently stored and used by this FinTrack application.</p>
+    </header>
+    <div class="legal-layout">
+        <aside class="legal-toc">
+            <strong>On this page</strong>
+            <nav aria-label="Privacy sections">
+                <a href="#data-collected">Data collected</a>
+                <a href="#passwords">Passwords and IDs</a>
+                <a href="#use">How data is used</a>
+                <a href="#cookies">Cookies and sessions</a>
+                <a href="#deletion">Deletion and retention</a>
+                <a href="#third-parties">Third parties</a>
+                <a href="#contact">Contact</a>
+            </nav>
+        </aside>
+        <div class="public-prose">
+            <section id="data-collected">
+                <h2>Data FinTrack collects</h2>
+                <p>FinTrack stores a username, a randomly generated FinTrack User ID, a password hash, role and account status, currency and theme preferences, and dates associated with the account. Users may store income and expense transactions, categories, budgets, and report data.</p>
+                <p>If you submit the contact form, FinTrack stores the name, subject, message, and submission date. It does not send the submission by email.</p>
+            </section>
+            <section id="passwords">
+                <h2>Password storage and FinTrack IDs</h2>
+                <p>Passwords are stored as password hashes rather than as plain text. No password-storage system can guarantee that a password will never be compromised, so keep your password and FinTrack User ID private.</p>
+                <p>Your FinTrack User ID is used to identify the account during login. It is not a payment identifier or bank account number.</p>
+            </section>
+            <section id="use">
+                <h2>How data is used</h2>
+                <p>Account and financial data are used to provide the application's login, dashboard, transaction, budget, report, export, and settings features. Contact submissions are made available only to the authorized Admin for review. FinTrack does not use the entered financial records to provide professional financial advice.</p>
+            </section>
+            <section id="cookies">
+                <h2>Cookies and sessions</h2>
+                <p>FinTrack uses a signed browser session cookie to keep a user signed in. Form submissions include a CSRF token that the server validates. The optional “Remember me” feature uses a separate remembered-login cookie that may persist beyond a single browser session.</p>
+                <p>For self-hosted or production use, session and remembered-login cookie security settings must be configured correctly for the final HTTPS or HTTP environment. There is no advertising or analytics cookie feature built into the application.</p>
+            </section>
+            <section id="deletion">
+                <h2>Deletion and retention</h2>
+                <p>A registered User can permanently delete their own account and associated categories, transactions, and budgets through Settings after confirming the current password. The Admin account cannot be deleted through Settings.</p>
+                <p>The Admin can delete contact submissions from the protected Contact submissions page. Otherwise, account and financial records remain in the configured database until a user or authorized administrator deletes them or the database is removed according to the operator's backup and retention process.</p>
+                <p>Database backups may retain deleted records until the backup is replaced or destroyed. A public launch operator must define a backup schedule, retention period, and deletion process.</p>
+            </section>
+            <section id="third-parties">
+                <h2>Third-party services</h2>
+                <p>The application does not send email or submit financial data to a third-party API as part of its built-in features. A future hosting provider or database provider may process application requests or store database copies. Those provider terms and processing practices must be reviewed before a public deployment.</p>
+            </section>
+            <section id="contact">
+                <h2>Contact and account deletion requests</h2>
+                <p>Use the <a href="{{ url_for('public.contact') }}">Contact page</a> to submit questions or contact the Admin through the application's database-backed form. Do not submit passwords or private financial details. No email is sent.</p>
+                <p>Before public launch, the operator should review and document a direct deletion-request process and the responsible contact channel if users are not able to use the in-app account deletion feature.</p>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

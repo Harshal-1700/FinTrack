@@ -76,6 +76,9 @@ class PublicPagesTestCase(unittest.TestCase):
             "/about",
             "/blog/",
             "/contact",
+            "/privacy",
+            "/terms",
+            "/data-information",
             "/auth/login",
             "/auth/register",
         ):
@@ -89,6 +92,28 @@ class PublicPagesTestCase(unittest.TestCase):
                 response = self.client.get(f"/blog/{article['slug']}")
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(article["title"].encode(), response.data)
+
+    def test_public_pages_and_styles_have_no_images(self):
+        paths = (
+            "/",
+            "/about",
+            "/blog/",
+            "/contact",
+            "/privacy",
+            "/terms",
+            "/data-information",
+            "/auth/login",
+            "/auth/register",
+            *(f"/blog/{article['slug']}" for article in ARTICLES),
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertNotIn(b"<img", response.data.lower())
+
+        styles = self.client.get("/static/css/style.css")
+        self.assertNotIn(b"url(", styles.data.lower())
+        styles.close()
 
     def test_blog_search_category_filter_and_empty_state(self):
         budget_search = self.client.get("/blog/?q=monthly%20budget")

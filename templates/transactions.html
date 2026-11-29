@@ -76,7 +76,7 @@
                         <td>{{ transaction.category.name }}</td>
                         <td>{{ transaction.transaction_date.strftime("%d %b %Y") }}</td>
                         <td>{{ transaction.payment_method or "—" }}</td>
-                        <td class="amount-cell amount-{{ transaction.transaction_type }}">
+                        <td class="amount-cell financial-number amount-{{ transaction.transaction_type }}">
                             {% if transaction.transaction_type == "income" %}+{% else %}−{% endif %}{{ transaction.amount|currency(current_user.currency) }}
                         </td>
                         <td class="row-actions">
@@ -98,7 +98,7 @@
             <article class="transaction-card">
                 <div class="transaction-card-top">
                     <span class="type-badge type-{{ transaction.transaction_type }}">{{ transaction.transaction_type|title }}</span>
-                    <strong class="amount-{{ transaction.transaction_type }}">
+                    <strong class="financial-number amount-{{ transaction.transaction_type }}">
                         {% if transaction.transaction_type == "income" %}+{% else %}−{% endif %}{{ transaction.amount|currency(current_user.currency) }}
                     </strong>
                 </div>

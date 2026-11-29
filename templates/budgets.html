@@ -14,26 +14,23 @@
     </div>
     <div class="budget-amount-row">
         <span>Budget</span>
-        <strong>{{ budget.amount|currency(current_user.currency) }}</strong>
+        <strong class="financial-number">{{ budget.amount|currency(current_user.currency) }}</strong>
     </div>
     <div class="budget-amount-row">
         <span>Spent</span>
-        <strong>{{ budget.amount_spent|currency(current_user.currency) }}</strong>
+        <strong class="financial-number">{{ budget.amount_spent|currency(current_user.currency) }}</strong>
     </div>
     <div class="budget-progress-label">
         <span>{{ "%.1f"|format(budget.percentage) }}% used</span>
         {% if budget.remaining >= 0 %}
-        <strong>{{ budget.remaining|currency(current_user.currency) }} remaining</strong>
+        <strong class="financial-number">{{ budget.remaining|currency(current_user.currency) }} remaining</strong>
         {% else %}
-        <strong>{{ (-budget.remaining)|currency(current_user.currency) }} over</strong>
+        <strong class="financial-number">{{ (-budget.remaining)|currency(current_user.currency) }} over</strong>
         {% endif %}
     </div>
-    <div class="budget-progress-track" role="progressbar"
-         aria-label="{{ budget.name }} spending"
-         aria-valuemin="0" aria-valuemax="100"
-         aria-valuenow="{{ "%.0f"|format(budget.progress_percentage) }}">
-        <span style="width: {{ budget.progress_percentage }}%"></span>
-    </div>
+    <progress class="budget-progress-track"
+              aria-label="{{ budget.name }} spending"
+              max="100" value="{{ budget.progress_percentage }}"></progress>
     <div class="budget-card-actions">
         <a class="action-link" href="{{ url_for('budgets.edit', budget_id=budget.id) }}">Edit</a>
         <form method="post" action="{{ url_for('budgets.delete', budget_id=budget.id) }}"

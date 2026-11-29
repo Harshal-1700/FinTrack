@@ -14,6 +14,10 @@ from services.login_limits import (
     is_login_limited,
     record_login_failure,
 )
+from services.registration_limits import (
+    is_registration_limited,
+    record_registration_attempt,
+)
 
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -37,7 +41,12 @@ def register():
         return redirect(url_for("dashboard.index"))
 
     form = RegistrationForm()
+    client_key = request.remote_addr or "unknown"
+    if request.method == "POST" and is_registration_limited(client_key):
+        flash("Too many accounts were created from this connection. Please try again later.", "error")
+        return render_template("auth/register.html", form=form), 429
     if form.validate_on_submit():
+        record_registration_attempt(client_key)
         username = form.username.data.strip()
         duplicate = db.session.scalar(
             db.select(User.id).where(func.lower(User.username) == username.lower())
@@ -63,11 +72,10 @@ def register():
                     break
                 seed_default_categories(user.id)
                 db.session.commit()
-                flash(
-                    f"Your account is ready. Save your FinTrack User ID: {user.public_user_id}",
-                    "success",
+                return render_template(
+                    "auth/registration_success.html",
+                    public_user_id=user.public_user_id,
                 )
-                return redirect(url_for("auth.login"))
             else:
                 flash("Could not generate a unique FinTrack User ID. Please try again.", "error")
 

@@ -5,9 +5,11 @@ from contextlib import closing
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from sqlalchemy import create_engine, inspect
 
+import migrate_sqlite_to_postgres as importer
 from extensions import db
 from migrate_sqlite_to_postgres import (
     MigrationError,
@@ -15,7 +17,7 @@ from migrate_sqlite_to_postgres import (
     inspect_source,
     inspect_target,
 )
-from models import Budget, Category, Transaction, User
+from models import Budget, Category, ContactMessage, Transaction, User
 
 
 class SqliteToPostgresMigrationTestCase(unittest.TestCase):
@@ -25,7 +27,13 @@ class SqliteToPostgresMigrationTestCase(unittest.TestCase):
         self.source_engine = create_engine(
             f"sqlite:///{self.source_path.as_posix()}"
         )
-        migration_tables = {"users", "categories", "transactions", "budgets"}
+        migration_tables = {
+            "users",
+            "categories",
+            "transactions",
+            "budgets",
+            "contact_messages",
+        }
         source_tables = [
             table
             for table in db.metadata.sorted_tables
@@ -104,13 +112,24 @@ class SqliteToPostgresMigrationTestCase(unittest.TestCase):
                     "updated_at": timestamp,
                 },
             )
+            connection.execute(
+                ContactMessage.__table__.insert(),
+                {
+                    "id": 401,
+                    "name": "Test sender",
+                    "subject": "Test subject",
+                    "message": "Test contact message",
+                    "submitted_at": timestamp,
+                },
+            )
 
     def test_import_preserves_ids_relationships_hashes_and_amounts(self):
+        timestamp = datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)
         source_hash_before = inspect_source(self.source_path).sha256
         summary = inspect_source(self.source_path)
         self.assertEqual(
             set(summary.row_counts),
-            {"users", "categories", "transactions", "budgets"},
+            {"users", "categories", "transactions", "budgets", "contact_messages"},
         )
         target_engine = create_engine("sqlite:///:memory:")
         try:
@@ -129,9 +148,23 @@ class SqliteToPostgresMigrationTestCase(unittest.TestCase):
                 imported_budget = connection.execute(
                     Budget.__table__.select().where(Budget.id == 301)
                 ).mappings().one()
+                imported_message = connection.execute(
+                    ContactMessage.__table__.select().where(ContactMessage.id == 401)
+                ).mappings().one()
                 category_count = connection.scalar(
                     db.select(db.func.count()).select_from(Category)
                 )
+                target_counts = {
+                    table_name: connection.scalar(
+                        db.select(db.func.count()).select_from(
+                            db.metadata.tables[table_name]
+                        )
+                    )
+                    for table_name in summary.row_counts
+                }
+                foreign_key_violations = connection.exec_driver_sql(
+                    "PRAGMA foreign_key_check"
+                ).fetchall()
                 self.assertEqual(imported_user["password_hash"], "opaque-test-password-hash")
                 self.assertEqual(imported_user["public_user_id"], "FT-ABCD1234")
                 self.assertEqual(imported_transaction["user_id"], 51)
@@ -140,6 +173,15 @@ class SqliteToPostgresMigrationTestCase(unittest.TestCase):
                 self.assertEqual(imported_budget["user_id"], 51)
                 self.assertEqual(imported_budget["category_id"], 102)
                 self.assertEqual(category_count, 2)
+                self.assertEqual(imported_message["name"], "Test sender")
+                self.assertEqual(imported_message["subject"], "Test subject")
+                self.assertEqual(imported_message["message"], "Test contact message")
+                self.assertEqual(
+                    imported_message["submitted_at"],
+                    timestamp.replace(tzinfo=None),
+                )
+                self.assertEqual(target_counts, summary.row_counts)
+                self.assertEqual(foreign_key_violations, [])
 
             self.assertEqual(inspect_source(self.source_path).sha256, source_hash_before)
             with self.assertRaisesRegex(MigrationError, "already been imported"):
@@ -202,6 +244,67 @@ class SqliteToPostgresMigrationTestCase(unittest.TestCase):
 
         with self.assertRaisesRegex(MigrationError, "foreign-key violations"):
             inspect_source(self.source_path)
+
+    def test_source_preflight_rejects_unexpected_schema(self):
+        with closing(sqlite3.connect(self.source_path)) as connection:
+            connection.execute(
+                "ALTER TABLE transactions ADD COLUMN unexpected TEXT"
+            )
+            connection.commit()
+
+        with self.assertRaisesRegex(MigrationError, "schema for transactions"):
+            inspect_source(self.source_path)
+
+    def test_source_preflight_rejects_backup_without_contact_messages(self):
+        with closing(sqlite3.connect(self.source_path)) as connection:
+            connection.execute("DROP TABLE contact_messages")
+            connection.commit()
+
+        with self.assertRaisesRegex(MigrationError, "tables do not match"):
+            inspect_source(self.source_path)
+
+    def test_source_changes_during_import_roll_back_the_target(self):
+        summary = inspect_source(self.source_path)
+        target_engine = create_engine("sqlite:///:memory:")
+        original_copy = importer._copy_table
+        source_changed = False
+
+        def copy_and_change_source(source_path, target, table):
+            nonlocal source_changed
+            original_copy(source_path, target, table)
+            if not source_changed:
+                with closing(sqlite3.connect(source_path)) as connection:
+                    connection.execute(
+                        "UPDATE users SET username = ? WHERE id = ?",
+                        ("changed_during_import", 51),
+                    )
+                    connection.commit()
+                source_changed = True
+
+        try:
+            with patch.object(importer, "_copy_table", side_effect=copy_and_change_source):
+                with self.assertRaisesRegex(MigrationError, "changed during import"):
+                    import_database(summary, target_engine)
+
+            self.assertEqual(inspect(target_engine).get_table_names(), [])
+        finally:
+            target_engine.dispose()
+
+    def test_failed_import_rolls_back_created_schema(self):
+        summary = inspect_source(self.source_path)
+        target_engine = create_engine("sqlite:///:memory:")
+        try:
+            with patch.object(
+                importer,
+                "_copy_table",
+                side_effect=MigrationError("simulated copy failure"),
+            ):
+                with self.assertRaisesRegex(MigrationError, "simulated copy failure"):
+                    import_database(summary, target_engine)
+
+            self.assertEqual(inspect(target_engine).get_table_names(), [])
+        finally:
+            target_engine.dispose()
 
 
 if __name__ == "__main__":

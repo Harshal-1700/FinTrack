@@ -135,6 +135,16 @@ class BudgetManagementTestCase(unittest.TestCase):
         self.assertEqual(deleted.status_code, 302)
         self.assertIsNone(db.session.get(Budget, budget.id))
 
+    def test_budget_progress_uses_native_progress_element(self):
+        self.create_budget(None, "100.00")
+        self.add_expense(self.food, "30.00")
+
+        response = self.client.get("/budgets/")
+
+        self.assertIn(b'<progress class="budget-progress-track"', response.data)
+        self.assertIn(b'value="30"', response.data)
+        self.assertNotIn(b'style="width:', response.data)
+
     def test_spending_remaining_and_overall_are_calculated_without_double_counting(self):
         overall = self.create_budget(None, "500.00")
         food_budget = self.create_budget(self.food.id, "100.00")

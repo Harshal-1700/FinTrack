@@ -185,15 +185,15 @@ def migrate_stage10_users(engine: Engine) -> Path | None:
             connection.execute("CREATE INDEX ix_users_username ON users(username)")
             connection.execute("CREATE INDEX ix_users_public_user_id ON users(public_user_id)")
             connection.execute("CREATE INDEX ix_users_email ON users(email)")
+            violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+            if violations:
+                raise RuntimeError(
+                    "Migration stopped before commit: foreign-key violations were found."
+                )
             connection.commit()
         except Exception:
             connection.rollback()
             raise
         finally:
             connection.execute("PRAGMA foreign_keys=ON")
-        violations = connection.execute("PRAGMA foreign_key_check").fetchall()
-        if violations:
-            raise RuntimeError(
-                f"Migration completed with foreign-key violations: {violations!r}"
-            )
     return backup_path

@@ -1,0 +1,37 @@
+{% extends "public/base.html" %}
+
+{% block title %}Terms of Use | FinTrack{% endblock %}
+{% block meta_description %}Terms covering acceptable use, account responsibility, data limitations, availability, and financial disclaimers.{% endblock %}
+
+{% block content %}
+<main class="public-container public-page">
+    <header class="public-page-heading">
+        <p class="eyebrow">Legal information</p>
+        <h1>Terms of Use</h1>
+        <p class="public-lede">Use FinTrack responsibly and understand the application's limitations before entering important financial records.</p>
+    </header>
+    <div class="legal-layout">
+        <aside class="legal-toc">
+            <strong>On this page</strong>
+            <nav aria-label="Terms sections">
+                <a href="#acceptance">Acceptable use</a>
+                <a href="#account">Account responsibility</a>
+                <a href="#data">Your data</a>
+                <a href="#availability">Availability and backups</a>
+                <a href="#prohibited">Prohibited misuse</a>
+                <a href="#admin">Suspension and deletion</a>
+                <a href="#advice">Financial disclaimer</a>
+            </nav>
+        </aside>
+        <div class="public-prose">
+            <section id="acceptance"><h2>Acceptable use</h2><p>You may use FinTrack to maintain personal income, expense, budget, and reporting records. You must comply with applicable law and must not use the application to infringe others' rights or bypass its security controls.</p></section>
+            <section id="account"><h2>Account responsibility</h2><p>Keep your username, password, and FinTrack User ID secure. You are responsible for activity performed through your account. If you believe account access is compromised, change the password or stop using the account and contact the operator.</p></section>
+            <section id="data"><h2>User data responsibility</h2><p>You are responsible for the accuracy of data you enter and for retaining any copies you need. FinTrack can display, calculate, and export records, but it does not verify the correctness of source documents or replace official financial records.</p></section>
+            <section id="availability"><h2>Application availability and data loss</h2><p>The application is provided as an independently maintained tool and may be unavailable, changed, or terminated. Software defects, device loss, database failures, backup failures, hosting changes, or operator mistakes can cause data loss. Keep independent backups of important records.</p></section>
+            <section id="prohibited"><h2>Prohibited misuse</h2><p>Do not attempt to access other users' records, impersonate accounts, automate abuse, interfere with availability, inject malicious content, evade rate limits, bypass authentication or CSRF controls, or use the contact form to submit spam or private information it is not intended to collect.</p></section>
+            <section id="admin"><h2>Account suspension or deletion</h2><p>The operator may deactivate or delete an account where necessary to address abuse, security concerns, a data-removal request, or an application shutdown. Account deletion through Settings permanently removes the account and its associated financial records.</p></section>
+            <section id="advice"><h2>Financial, tax, investment, and legal disclaimer</h2><p>FinTrack is a personal financial tracking tool. It does not provide professional financial, investment, tax, accounting, or legal advice. Reports, categories, budgets, and general educational articles are informational and may not fit your circumstances. Consult a qualified professional for advice specific to you.</p></section>
+        </div>
+    </div>
+</main>
+{% endblock %}

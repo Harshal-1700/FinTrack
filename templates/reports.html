@@ -49,22 +49,22 @@
     <section class="report-summary-grid" aria-label="Report summary">
         <article class="summary-card">
             <h2>Total income</h2>
-            <p class="summary-value amount-income">{{ report.income|currency(current_user.currency) }}</p>
+            <p class="summary-value financial-number amount-income">{{ report.income|currency(current_user.currency) }}</p>
         </article>
         <article class="summary-card">
             <h2>Total expenses</h2>
-            <p class="summary-value amount-expense">{{ report.expenses|currency(current_user.currency) }}</p>
+            <p class="summary-value financial-number amount-expense">{{ report.expenses|currency(current_user.currency) }}</p>
         </article>
         <article class="summary-card">
             <h2>Net savings</h2>
-            <p class="summary-value{% if report.net_savings < 0 %} amount-expense{% else %} amount-income{% endif %}">
+            <p class="summary-value financial-number{% if report.net_savings < 0 %} amount-expense{% else %} amount-income{% endif %}">
                 {{ report.net_savings|currency(current_user.currency) }}
             </p>
         </article>
         <article class="summary-card">
             <h2>Savings percentage</h2>
             {% if report.savings_percentage is not none %}
-            <p class="summary-value">{{ "%.1f"|format(report.savings_percentage) }}%</p>
+            <p class="summary-value financial-number">{{ "%.1f"|format(report.savings_percentage) }}%</p>
             {% else %}
             <p class="summary-value">—</p>
             <span class="summary-note">Unavailable without recorded income</span>
@@ -72,11 +72,11 @@
         </article>
         <article class="summary-card">
             <h2>Transactions</h2>
-            <p class="summary-value">{{ report.transaction_count }}</p>
+            <p class="summary-value financial-number">{{ report.transaction_count }}</p>
         </article>
         <article class="summary-card">
             <h2>Average daily expenses</h2>
-            <p class="summary-value">{{ report.average_daily_expenses|currency(current_user.currency) }}</p>
+            <p class="summary-value financial-number">{{ report.average_daily_expenses|currency(current_user.currency) }}</p>
         </article>
     </section>
 

@@ -70,6 +70,11 @@ class AuthenticationTestCase(unittest.TestCase):
         self.assertNotEqual(user.password_hash, "secure-password")
         self.assertTrue(check_password_hash(user.password_hash, "secure-password"))
         self.assertIn(user.public_user_id.encode(), response.data)
+        self.assertIn(
+            b"Your FinTrack ID is required to log in.",
+            response.data,
+        )
+        self.assertIn(b"Copy FinTrack ID", response.data)
         self.assertEqual(
             db.session.scalar(
                 db.select(db.func.count(Category.id)).where(Category.user_id == user.id)
@@ -112,9 +117,11 @@ class AuthenticationTestCase(unittest.TestCase):
         self.register()
         dashboard = self.login()
 
-        self.assertIn(b"Dashboard", dashboard.data)
+        self.assertIn(b"Overview", dashboard.data)
+        self.assertIn(b'id="dashboard-month"', dashboard.data)
+        self.assertIn(b"Add transaction", dashboard.data)
         self.assertIn(b"Recent transactions", dashboard.data)
-        self.assertIn(b"Total income", dashboard.data)
+        self.assertIn(b"Income this month", dashboard.data)
         self.assertIn(b"Monthly budget remaining", dashboard.data)
         self.assertIn(b"Transactions", dashboard.data)
         self.assertIn(b'href="/reports/"', dashboard.data)
@@ -129,6 +136,46 @@ class AuthenticationTestCase(unittest.TestCase):
         self.assertIn(b"data-sidebar-toggle", dashboard.data)
         css.close()
         javascript.close()
+
+    def test_dashboard_category_progress_uses_native_progress_element(self):
+        self.register()
+        self.login()
+        user = db.session.scalar(db.select(User).where(User.username == "harshal"))
+        category = db.session.scalar(
+            db.select(Category).where(
+                Category.user_id == user.id,
+                Category.category_type == "expense",
+            )
+        )
+        db.session.add(
+            Transaction(
+                user_id=user.id,
+                category_id=category.id,
+                transaction_type="expense",
+                description="Progress test",
+                amount="25.00",
+                transaction_date=date.today(),
+            )
+        )
+        db.session.commit()
+
+        response = self.client.get("/dashboard")
+
+        self.assertIn(b'<progress class="category-bar"', response.data)
+        self.assertIn(b'value="100"', response.data)
+        self.assertNotIn(b'style="width:', response.data)
+
+    def test_security_headers_allow_only_local_assets(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(
+            response.headers["Content-Security-Policy"],
+            "default-src 'self'; img-src 'self'; script-src 'self'; "
+            "style-src 'self'; font-src 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        )
 
     def test_another_users_transaction_is_not_accessible(self):
         owner = User(

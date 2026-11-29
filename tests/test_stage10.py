@@ -11,6 +11,7 @@ from sqlalchemy import create_engine
 
 from app import create_app
 from extensions import db
+from migrations import migrate_stage10_users
 from models import Category, Transaction, User
 from services.login_limits import clear_login_failures
 from werkzeug.security import generate_password_hash
@@ -51,6 +52,52 @@ class Stage10TestCase(unittest.TestCase):
             data={"user_id": user.public_user_id, "password": password},
             follow_redirects=True,
         )
+
+    def _create_legacy_user_database(self, database_path, users, orphan_user_id=None):
+        with closing(sqlite3.connect(database_path)) as connection:
+            connection.execute(
+                """
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    username VARCHAR(80),
+                    password_hash VARCHAR(255),
+                    role VARCHAR(10)
+                )
+                """
+            )
+            connection.executemany(
+                "INSERT INTO users (id, username, password_hash, role) "
+                "VALUES (?, ?, ?, ?)",
+                users,
+            )
+            if orphan_user_id is not None:
+                connection.execute(
+                    """
+                    CREATE TABLE legacy_records (
+                        id INTEGER PRIMARY KEY,
+                        user_id INTEGER NOT NULL REFERENCES users(id)
+                    )
+                    """
+                )
+                connection.execute("PRAGMA foreign_keys=OFF")
+                connection.execute(
+                    "INSERT INTO legacy_records (id, user_id) VALUES (1, ?)",
+                    (orphan_user_id,),
+                )
+            connection.commit()
+
+    def _migrate_temp_database(self, database_path):
+        migration_app = Flask(
+            "stage10-migration-test",
+            instance_path=str(database_path.parent),
+            instance_relative_config=True,
+        )
+        engine = create_engine(f"sqlite:///{database_path.as_posix()}")
+        try:
+            with migration_app.app_context():
+                return migrate_stage10_users(engine)
+        finally:
+            engine.dispose()
 
     def test_user_id_login_and_public_id_are_stable_after_profile_update(self):
         original_id = self.user.public_user_id
@@ -340,6 +387,19 @@ class Stage10TestCase(unittest.TestCase):
                 with migration_app.app_context():
                     backup = migrate_stage10_users(engine)
                     self.assertIsNotNone(backup)
+                    with closing(sqlite3.connect(backup)) as backup_connection:
+                        self.assertEqual(
+                            backup_connection.execute(
+                                "PRAGMA integrity_check"
+                            ).fetchone()[0],
+                            "ok",
+                        )
+                        self.assertEqual(
+                            backup_connection.execute(
+                                "SELECT password_hash FROM users WHERE id=7"
+                            ).fetchone()[0],
+                            "old-hash",
+                        )
                     with closing(sqlite3.connect(database_path)) as connection:
                         user = connection.execute(
                             "SELECT public_user_id,username,email,role,currency_preference "
@@ -359,6 +419,121 @@ class Stage10TestCase(unittest.TestCase):
                     self.assertEqual(violations, [])
             finally:
                 engine.dispose()
+
+    def test_foreign_key_violation_rolls_back_stage10_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "legacy-with-orphan.db"
+            self._create_legacy_user_database(
+                database_path,
+                [(7, "legacy_user", "legacy-hash", "user")],
+                orphan_user_id=999,
+            )
+
+            with self.assertRaisesRegex(RuntimeError, "foreign-key violations"):
+                self._migrate_temp_database(database_path)
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                columns = {
+                    row[1] for row in connection.execute("PRAGMA table_info(users)")
+                }
+                username = connection.execute(
+                    "SELECT username FROM users WHERE id=7"
+                ).fetchone()[0]
+                self.assertNotIn("public_user_id", columns)
+                self.assertEqual(username, "legacy_user")
+                self.assertEqual(
+                    connection.execute("PRAGMA foreign_key_check").fetchall(),
+                    [("legacy_records", 1, "users", 0)],
+                )
+
+            backups = list(Path(directory).glob("legacy-with-orphan.pre-migration-*.db"))
+            self.assertEqual(len(backups), 1)
+            with closing(sqlite3.connect(backups[0])) as backup_connection:
+                self.assertEqual(
+                    backup_connection.execute("PRAGMA integrity_check").fetchone()[0],
+                    "ok",
+                )
+
+    def test_already_migrated_schema_does_not_create_backup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "already-migrated.db"
+            engine = create_engine(f"sqlite:///{database_path.as_posix()}")
+            try:
+                db.metadata.create_all(engine)
+                migration_app = Flask(
+                    "stage10-already-migrated-test",
+                    instance_path=directory,
+                    instance_relative_config=True,
+                )
+                with migration_app.app_context():
+                    self.assertIsNone(migrate_stage10_users(engine))
+            finally:
+                engine.dispose()
+
+            self.assertEqual(list(Path(directory).glob("*.pre-migration-*.db")), [])
+
+    def test_duplicate_usernames_stop_migration_and_keep_backup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "duplicate-usernames.db"
+            self._create_legacy_user_database(
+                database_path,
+                [
+                    (1, "duplicate", "first-hash", "user"),
+                    (2, "DUPLICATE", "second-hash", "user"),
+                ],
+            )
+
+            with self.assertRaisesRegex(RuntimeError, "duplicate username"):
+                self._migrate_temp_database(database_path)
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                columns = {
+                    row[1] for row in connection.execute("PRAGMA table_info(users)")
+                }
+                usernames = connection.execute(
+                    "SELECT username FROM users ORDER BY id"
+                ).fetchall()
+            self.assertNotIn("public_user_id", columns)
+            self.assertEqual(usernames, [("duplicate",), ("DUPLICATE",)])
+            backups = list(Path(directory).glob("duplicate-usernames.pre-migration-*.db"))
+            self.assertEqual(len(backups), 1)
+
+    def test_multiple_admin_accounts_stop_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "multiple-admins.db"
+            self._create_legacy_user_database(
+                database_path,
+                [
+                    (1, "first_admin", "first-hash", "admin"),
+                    (2, "second_admin", "second-hash", "admin"),
+                ],
+            )
+
+            with self.assertRaisesRegex(RuntimeError, "multiple Admin accounts"):
+                self._migrate_temp_database(database_path)
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                columns = {
+                    row[1] for row in connection.execute("PRAGMA table_info(users)")
+                }
+            self.assertNotIn("public_user_id", columns)
+
+    def test_invalid_role_stops_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "invalid-role.db"
+            self._create_legacy_user_database(
+                database_path,
+                [(1, "invalid_role", "test-hash", "owner")],
+            )
+
+            with self.assertRaisesRegex(RuntimeError, "invalid role"):
+                self._migrate_temp_database(database_path)
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                columns = {
+                    row[1] for row in connection.execute("PRAGMA table_info(users)")
+                }
+            self.assertNotIn("public_user_id", columns)
 
 
 if __name__ == "__main__":
