@@ -59,33 +59,45 @@ The example `.env` uses SQLite and `SESSION_COOKIE_SECURE=0` for local HTTP deve
 
 ## Database setup
 
-New databases are created by the application. For an existing pre-Stage-10 SQLite database, first configure `SECRET_KEY`, then run:
+On first launch, FinTrack creates any missing tables and seeds shared default categories. This is suitable for a new database; it does not upgrade an older schema.
+
+If you already have a SQLite database from before Stage 10, configure `SECRET_KEY` and use the migration command below before starting the app. It creates and verifies a timestamped backup next to the database, then updates the user table. Existing user IDs, legacy email values, transactions, categories, and budgets are preserved; FinTrack User IDs, roles, active status, and theme preferences are added. This command supports file-based SQLite only and does not migrate data to PostgreSQL.
+
+The local database and its migration backups are stored under `instance/` and excluded from Git.
+
+## Admin and database CLI commands
+
+Run these commands from the project directory after installing dependencies and configuring `.env`. They use the database selected by `DATABASE_URL` (SQLite by default).
+
+### Upgrade a pre-Stage-10 SQLite database
+
+Only run this when upgrading an existing pre-Stage-10 SQLite database:
 
 ```powershell
 python -m flask --app app migrate-stage10
 ```
 
-The migration creates and integrity-checks a timestamped backup next to the SQLite file before changing the user table. It preserves existing user IDs, email values (as legacy, unused data), transactions, categories, and budgets while adding FinTrack User IDs, roles, active status, and theme preferences. The command supports file-based SQLite only. It does not migrate SQLite data to PostgreSQL.
+The command reports the verified backup path when it performs a migration. If the schema is already current, it reports that no migration was needed.
 
-The application's local database and migration backups are under `instance/` and are excluded from Git.
+### Create the Admin account
 
-## Create the Admin account
-
-After setting up or migrating the database, create the single Admin from a trusted local terminal:
+After the database is ready, create the one permitted Admin account from a trusted terminal:
 
 ```powershell
 python -m flask --app app initialize-admin
 ```
 
-Choose a username when prompted, then enter and confirm the password at the hidden prompt. Save the FinTrack User ID printed by the command. A database constraint and the CLI both prevent a second Admin.
+Choose a username when prompted. Enter and confirm the password at the hidden prompt; it is not shown in the terminal. The command prints the Admin's FinTrack User ID, which is required to log in. Both the CLI and a database constraint prevent creation of a second Admin. Public sign-up creates User accounts only.
 
-For local console recovery if the Admin password is lost:
+### Reset the Admin password
+
+If the Admin password is lost, reset it from a trusted local console:
 
 ```powershell
 python -m flask --app app recover-admin-password
 ```
 
-This command requires trusted access to the project and database.
+Enter the Admin's FinTrack User ID when prompted, then enter and confirm the new password. Anyone with access to the project and configured database can use this command, so keep that access restricted.
 
 ## Run locally
 
@@ -140,10 +152,6 @@ Render's current [free-plan documentation](https://render.com/docs/free) says fr
 PythonAnywhere currently lists a no-cost Beginner account with one web app, two consoles, and restricted outbound access on its [pricing page](https://www.pythonanywhere.com/pricing/). Confirm its current storage, database persistence, and account limits directly before considering it for personal financial records.
 
 The application accepts PostgreSQL URLs using the included Psycopg driver. A separate SQLite-to-PostgreSQL importer is available and has been exercised against the verified SQLite backup and an isolated SQLite target; a live PostgreSQL/Neon connection has not been tested. Run its read-only preflight against the actual Neon target and review the counts before deciding whether to approve an import. No migration or deployment has been run, and no paid service has been selected.
-
-## GitHub publishing
-
-This workspace has a Git repository on `main` with an `origin` remote. The current deployment and migration-preparation changes are uncommitted. Review the diff and confirm no private files are staged before committing; no commit or push has been made. Do not push until you explicitly approve it.
 
 ## Screenshots
 
